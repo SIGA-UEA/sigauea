@@ -16,7 +16,7 @@ import { Modal } from "@/components/modal";
 import { SeloOrientacao } from "@/components/situacao-tcc";
 import { api, ErroApi } from "@/lib/api";
 import { useSessao } from "@/lib/sessao";
-import type { Banca, Pessoa, Tcc, Vinculo } from "@/lib/tipos";
+import type { Banca, Pessoa, Tcc, Usuario, Vinculo } from "@/lib/tipos";
 
 export function SecaoOrientacao({ tcc, aoMudar }: { tcc: Tcc; aoMudar: () => void }) {
   const { usuario, tem } = useSessao();
@@ -349,8 +349,12 @@ function SubstituirOrientador({
 
   const fora = [tcc.orientador?.professor.id, tcc.coorientador?.professor.id];
   useEffect(() => {
-    api<Banca>(`/tccs/${tcc.id}/banca`)
-      .then((b) => setDocentes(b.docentes.filter((d) => !fora.includes(d.id))))
+    // Os mesmos elegíveis que a API aceita: docente ativo com perfil de orientador (RBN06.02, DS-FL03-C mensagem 1).
+    // A lista de docentes é só da coordenação, que é quem usa esta janela.
+    api<Usuario[]>("/docentes")
+      .then((lista) =>
+        setDocentes(lista.filter((d) => d.situacao === "ativo" && d.perfis.includes("orientador") && !fora.includes(d.id))),
+      )
       .catch(() => setDocentes([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tcc.id]);

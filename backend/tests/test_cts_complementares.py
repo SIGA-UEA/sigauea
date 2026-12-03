@@ -232,9 +232,21 @@ def test_ct_06_01_04_substituir_orientador_preserva_o_historico(cenario, coord, 
     avisados = {(m["para"], m["assunto"]) for m in caixa}
     assert ("ana@uea.edu.br", "SIGA UEA: substituição de orientador") in avisados
     assert ("olga@exemplo.com", "SIGA UEA: substituição de orientador") in avisados
-    sem_orientador = coord.post("/api/v1/tccs/999/orientacoes/substituicao",
-                                json={"professor_id": novo, "justificativa": motivo})
-    assert sem_orientador.status_code == 404
+    inexistente = coord.post("/api/v1/tccs/999/orientacoes/substituicao",
+                             json={"professor_id": novo, "justificativa": motivo})
+    assert inexistente.status_code == 404
+
+
+def test_rbn0601_sem_orientador_vigente_nao_ha_o_que_substituir(cenario, coord, db):  # noqa: F811
+    """DS-FL03-C (revisão do #30): com a orientação recusada, não há orientador vigente; a coordenação recebe 409."""
+    tcc = _rascunho(cenario).json()
+    pendente = cenario["olga"].get("/api/v1/orientacoes?status=PENDENTE").json()[0]
+    r = cenario["olga"].post(f"/api/v1/orientacoes/{pendente['id']}/resposta",
+                             json={"decisao": "RECUSAR", "motivo": "Sem vagas neste período."})
+    assert r.status_code == 200, r.json()
+    r = coord.post(f"/api/v1/tccs/{tcc['id']}/orientacoes/substituicao",
+                   json={"professor_id": cenario["outro"]["id"], "justificativa": "Troca pedida pelo aluno."})
+    assert r.status_code == 409 and r.json()["detail"] == "Este TCC não tem orientador a substituir."
 
 
 # ---------------------------------------------------------------- HT07 · log de auditoria
