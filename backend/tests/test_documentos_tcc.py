@@ -253,3 +253,13 @@ def test_ct_07_04_05_arquivo_adulterado_nao_e_entregue(defesa, db):
     (Path(config.ARQUIVOS_DIR) / doc.caminho).write_bytes(PDF + b"alterado")
     r = _baixar(defesa["aluno"], defesa, v["id"])
     assert r.status_code == 409 and "não confere" in r.json()["detail"]
+
+
+def test_rbn0704_nome_com_acento_e_baixado(defesa):
+    """Revisão do #28: o nome do aluno com acento vai no cabeçalho sem quebrar o download (RFC 6266)."""
+    v = _enviar(defesa, nome="Monografia_João_versão.pdf").json()
+    r = _baixar(defesa["aluno"], defesa, v["id"])
+    assert r.status_code == 200 and r.content == PDF
+    cabecalho = r.headers["content-disposition"]
+    assert 'filename="Monografia_Joao_versao.pdf"' in cabecalho
+    assert "filename*=UTF-8''Monografia_Jo%C3%A3o_vers%C3%A3o.pdf" in cabecalho

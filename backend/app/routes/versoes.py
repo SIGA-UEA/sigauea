@@ -3,6 +3,7 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, Response, UploadFile
 from sqlalchemy.orm import Session
 
+from app.anexo import anexo
 from app.database import get_db
 from app.deps import usuario_atual
 from app.models import Usuario
@@ -52,4 +53,4 @@ def baixar_documento(
     409 arquivo adulterado."""
     nome, conteudo = versoes.arquivo(db, eu, tcc_id, documento_id)
     return Response(content=conteudo, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+                    headers={"Content-Disposition": anexo(nome)})
