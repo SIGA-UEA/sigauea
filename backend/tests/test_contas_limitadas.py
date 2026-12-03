@@ -275,7 +275,7 @@ def test_retificar_o_resultado_nao_reinicia_o_prazo(confirmada, db):
 
 
 def test_antes_dos_7_dias_a_rotina_nao_mexe_em_nada(confirmada, db):
-    assert _rotina().json() == {"expirados": 0, "contas_desligadas": 0}
+    assert _rotina().json() == {"expirados": 0, "contas_desligadas": 0, "alunos_revogados": 0}
     assert confirmada["ana"].get("/api/v1/auth/me").status_code == 200
 
 
@@ -283,13 +283,13 @@ def test_ct_01_12_04_depois_de_7_dias_a_conta_e_desativada(confirmada, db):
     """CT-01.12-04 (CA-03): resultado confirmado há 7 dias; a rotina desativa a conta, encerra a sessão aberta e
     o login passa a ser negado. Rodar de novo não repete nada."""
     _vencer(db, _ana(db).id)
-    assert _rotina().json() == {"expirados": 1, "contas_desligadas": 1}
+    assert _rotina().json() == {"expirados": 1, "contas_desligadas": 1, "alunos_revogados": 0}
     db.expire_all()
     assert _ana(db).ativo is False and _ana(db).inativado_em is None
     assert confirmada["ana"].get("/api/v1/auth/me").status_code == 401  # a sessão aberta caiu
     entrar = {"email": ANA["email"], "senha": SENHA}
     assert TestClient(app).post("/api/v1/auth/login", json=entrar).status_code == 401
-    assert _rotina().json() == {"expirados": 0, "contas_desligadas": 0}
+    assert _rotina().json() == {"expirados": 0, "contas_desligadas": 0, "alunos_revogados": 0}
 
 
 def test_ct_01_12_06_expiracao_fica_no_log(confirmada, db):
@@ -310,7 +310,7 @@ def test_conta_com_outro_acesso_valido_continua_ativa(confirmada, db):
     _vencer_banca = [a for a in _acessos(db, _ana(db).id) if a.escopo == "BANCA"]
     _vencer_banca[0].expira_em = agora() - timedelta(minutes=1)
     db.commit()
-    assert _rotina().json() == {"expirados": 1, "contas_desligadas": 0}
+    assert _rotina().json() == {"expirados": 1, "contas_desligadas": 0, "alunos_revogados": 0}
     db.expire_all()
     assert _ana(db).ativo is True
 
