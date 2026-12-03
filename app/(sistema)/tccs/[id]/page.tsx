@@ -27,6 +27,7 @@ import { SecaoDocumentos } from "./documentos";
 import { SecaoOrientacao } from "./orientacao";
 import { SecaoPresenca } from "./presenca";
 import { SecaoResultado, SeloResultadoDefesa } from "./resultado";
+import { SecaoVersoes } from "./versoes";
 import { dataHora, NOME_SITUACAO_EDITORIAL, NOME_SITUACAO_TCC, type Banca, type SituacaoTcc, type Tcc } from "@/lib/tipos";
 
 export default function PaginaTcc() {
@@ -170,6 +171,9 @@ export default function PaginaTcc() {
           </ol>
         </section>
       )}
+
+      {/* TEL09 (DS-FL14): documentos e versões; a banca só vê a versão para banca (RBN07.04) */}
+      <SecaoVersoes tccId={id} />
 
       {externo ? (
         defesaExterna !== null && (

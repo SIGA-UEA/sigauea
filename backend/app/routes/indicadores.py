@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from app.anexo import anexo
 from app.database import get_db
 from app.deps import usuario_atual
 from app.models import Usuario
@@ -106,4 +107,4 @@ def relatorio(
     nenhum indicador ou fora do escopo."""
     conteudo, nome = indicadores.relatorio_pdf(db, eu, **filtros.model_dump())
     return Response(content=conteudo, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+                    headers={"Content-Disposition": anexo(nome)})

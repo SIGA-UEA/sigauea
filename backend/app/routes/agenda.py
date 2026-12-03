@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from app.anexo import anexo
 from app.database import get_db
 from app.deps import usuario_atual
 from app.models import Usuario
@@ -48,7 +49,7 @@ def exportar_agenda(
     """RBN14.03: os mesmos filtros da tela. 403 para quem não é coordenação, professor da disciplina ou orientador."""
     conteudo, nome = agenda.exportar_pdf(db, eu, periodo, curso=curso, de=de, ate=ate)
     return Response(content=conteudo, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+                    headers={"Content-Disposition": anexo(nome)})
 
 
 @router.get("/defesas/{defesa_id}/divulgacao", response_model=DivulgacaoOut)

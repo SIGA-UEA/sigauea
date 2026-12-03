@@ -10,6 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from app.anexo import anexo
 from app.database import get_db
 from app.deps import usuario_atual
 from app.models import Usuario
@@ -69,4 +70,4 @@ def arquivo(documento_id: int, db: Session = Depends(get_db, scope="function"), 
     documento, conteudo = documentos_defesa.baixar(db, eu, documento_id)
     nome = f"{documento.tipo.lower()}-{documento.id}-v{documento.versao}.pdf"
     return Response(content=conteudo, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+                    headers={"Content-Disposition": anexo(nome)})
