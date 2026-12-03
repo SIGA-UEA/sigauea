@@ -5,6 +5,8 @@
 // pessoa externa (POST /tccs/{id}/orientacoes), e remover o coorientador com justificativa
 // (DELETE /tccs/{id}/orientacoes/{orientacao_id}). O coorientador externo aparece com a instituição e, até ativar
 // a conta, com o selo "Aguardando ativação". A API confere de novo quem pode (403 para os demais).
+// DS-FL03-C (RBN06.01 CA-04): só a coordenação substitui o orientador (POST /tccs/{id}/orientacoes/substituicao);
+// o vínculo anterior fica no histórico e o novo docente recebe o pedido em "Orientações".
 
 import { useEffect, useState } from "react";
 import { Aviso, Selo } from "@/components/aviso";
@@ -20,6 +22,7 @@ export function SecaoOrientacao({ tcc, aoMudar }: { tcc: Tcc; aoMudar: () => voi
   const { usuario, tem } = useSessao();
   const [informando, setInformando] = useState(false);
   const [removendo, setRemovendo] = useState<Vinculo | null>(null);
+  const [substituindo, setSubstituindo] = useState(false);
   const [aviso, setAviso] = useState("");
 
   // DS-FL03-D mensagem 3: a coordenação ou o orientador do TCC (com a orientação aceita).
@@ -55,6 +58,11 @@ export function SecaoOrientacao({ tcc, aoMudar }: { tcc: Tcc; aoMudar: () => voi
               ) : (
                 <SeloOrientacao status={v.status} />
               )}
+              {tem("coordenador") && v.papel === "ORIENTADOR" && (v.status === "ACEITA" || v.status === "PENDENTE") && (
+                <Botao variante="contorno" pequeno className="ml-auto" onClick={() => (setAviso(""), setSubstituindo(true))}>
+                  Substituir orientador
+                </Botao>
+              )}
               {podeGerir && v.papel === "COORIENTADOR" && (
                 <Botao variante="perigo" pequeno className="ml-auto" onClick={() => (setAviso(""), setRemovendo(v))}>
                   Remover
@@ -89,6 +97,17 @@ export function SecaoOrientacao({ tcc, aoMudar }: { tcc: Tcc; aoMudar: () => voi
                 ? `${v.professor.nome} foi informado(a) como coorientador(a). O link de acesso foi enviado por e-mail.`
                 : `${v.professor.nome} foi indicado(a) como coorientador(a) e recebe o pedido em "Orientações".`,
             );
+            aoMudar();
+          }}
+        />
+      )}
+      {substituindo && (
+        <SubstituirOrientador
+          tcc={tcc}
+          aoFechar={() => setSubstituindo(false)}
+          aoSubstituir={(v) => {
+            setSubstituindo(false);
+            setAviso(`${v.professor.nome} recebeu o pedido para orientar o TCC em "Orientações". O vínculo anterior fica no histórico.`);
             aoMudar();
           }}
         />
@@ -304,6 +323,102 @@ function RemoverCoorientador({
         </Botao>
         <Botao variante="destrutivo" carregando={enviando} onClick={remover}>
           Remover coorientador
+        </Botao>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------- DS-FL03-C mensagens 1 a 3
+
+function SubstituirOrientador({
+  tcc,
+  aoFechar,
+  aoSubstituir,
+}: {
+  tcc: Tcc;
+  aoFechar: () => void;
+  aoSubstituir: (v: Vinculo) => void;
+}) {
+  const [docentes, setDocentes] = useState<Pessoa[] | null>(null);
+  const [docente, setDocente] = useState("");
+  const [justificativa, setJustificativa] = useState("");
+  const [erros, setErros] = useState<Record<string, string>>({});
+  const [geral, setGeral] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  const fora = [tcc.orientador?.professor.id, tcc.coorientador?.professor.id];
+  useEffect(() => {
+    api<Banca>(`/tccs/${tcc.id}/banca`)
+      .then((b) => setDocentes(b.docentes.filter((d) => !fora.includes(d.id))))
+      .catch(() => setDocentes([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tcc.id]);
+
+  async function substituir() {
+    const faltas: Record<string, string> = {};
+    if (!docente) faltas.professor_id = "Escolha o novo orientador.";
+    if (justificativa.trim().length < 5) faltas.justificativa = "Informe a justificativa (pelo menos 5 caracteres).";
+    setErros(faltas);
+    if (Object.keys(faltas).length) return;
+    setEnviando(true);
+    setGeral("");
+    try {
+      const v = await api<Vinculo>(`/tccs/${tcc.id}/orientacoes/substituicao`, {
+        metodo: "POST",
+        corpo: { professor_id: Number(docente), justificativa: justificativa.trim() },
+      });
+      aoSubstituir(v);
+    } catch (e) {
+      const falha = e as ErroApi;
+      if (falha.campo) setErros({ [falha.campo]: falha.message });
+      else if (falha.campos) setErros({ professor_id: Object.values(falha.campos)[0] });
+      else setGeral(falha.message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Modal titulo="Substituir o orientador?" aoFechar={aoFechar}>
+      <p className="mb-4 text-sm">
+        A orientação de {tcc.orientador?.professor.nome} será encerrada nesta data e continua no histórico do TCC. O
+        novo orientador recebe o pedido em &quot;Orientações&quot; e precisa aceitar. O aluno e os dois docentes
+        recebem e-mail.
+      </p>
+      <div className="flex flex-col gap-4">
+        <Campo rotulo="Novo orientador" obrigatorio erro={erros.professor_id}>
+          <Selecao value={docente} onChange={(e) => setDocente(e.target.value)} disabled={docentes === null}>
+            <option value="">{docentes === null ? "Carregando…" : "Escolha…"}</option>
+            {(docentes ?? []).map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.nome}
+              </option>
+            ))}
+          </Selecao>
+        </Campo>
+        <Campo rotulo="Justificativa" obrigatorio erro={erros.justificativa}>
+          <textarea
+            value={justificativa}
+            onChange={(e) => setJustificativa(e.target.value)}
+            rows={4}
+            maxLength={1000}
+            aria-invalid={erros.justificativa ? true : undefined}
+            className={`${ESTILO_ENTRADA} h-auto py-2 ${erros.justificativa ? "border-vermelho" : "border-borda"}`}
+          />
+        </Campo>
+      </div>
+      {geral && (
+        <div className="mt-3">
+          <Aviso tipo="erro">{geral}</Aviso>
+        </div>
+      )}
+      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Botao variante="texto" onClick={aoFechar}>
+          Voltar
+        </Botao>
+        <Botao variante="destrutivo" carregando={enviando} onClick={substituir}>
+          Substituir orientador
         </Botao>
       </div>
     </Modal>

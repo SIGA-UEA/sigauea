@@ -17,6 +17,7 @@ from app.deps import exigir_perfil, usuario_atual
 from app.models import PERFIL_ALUNO, PERFIL_ORIENTADOR, PERFIL_PROFESSOR, SITUACOES_TCC, Usuario
 from app.schemas.tcc import (
     EncerrarOrientacao,
+    SubstituirOrientador,
     FormularioOut,
     IndicarOrientador,
     RespostaOrientacao,
@@ -111,6 +112,19 @@ def encerrar_coorientacao(
 ) -> VinculoOut:
     """DS-FL03-D mensagens 14 a 17: encerra o vínculo do coorientador e revoga o acesso do externo (RBN01.13 CA-04)."""
     return tccs._vinculo_out(tccs.encerrar_coorientacao(db, eu, tcc_id, orientacao_id, dados))
+
+
+@router.post("/tccs/{tcc_id}/orientacoes/substituicao", response_model=VinculoOut)
+def substituir_orientador(
+    tcc_id: int,
+    dados: SubstituirOrientador,
+    tarefas: BackgroundTasks,
+    db: Session = Depends(get_db, scope="function"),
+    eu: Usuario = Depends(usuario_atual),
+) -> VinculoOut:
+    """DS-FL03-C (RBN06.01 CA-04): a coordenação troca o orientador; o anterior fica no histórico. 400 sem
+    justificativa; 403 não é a coordenação; 409 sem orientador; 422 não elegível ou igual ao atual."""
+    return tccs._vinculo_out(tccs.substituir_orientador(db, tarefas, eu, tcc_id, dados))
 
 
 @router.get("/orientacoes", response_model=list[SolicitacaoOut])
