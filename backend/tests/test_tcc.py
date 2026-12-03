@@ -56,6 +56,7 @@ def _aceitar(c, quem="olga"):
 
 
 def test_rbn0801_turma_criada_com_codigo_do_curso_e_periodo(cenario):
+    """CT-08.01-01 (CA-01): turma TCC1 de EC em 2026/2 criada com o código TCC1-EC-2026/2-1."""
     assert cenario["turma"]["codigo"] == "TCC1-EC-2026/2-1"
     assert [a["matricula"] for a in cenario["turma"]["alunos"]] == []  # a resposta da criação veio antes
 
@@ -72,6 +73,7 @@ def test_ct_01_03_04_aluno_de_outro_curso_entra_e_mantem_o_curso(coord, cenario,
 
 
 def test_rbn0801_so_a_coordenacao_cria_turma(cenario):
+    """CT-08.01-05 (CA-05): quem não é coordenação recebe 403 ao criar turma."""
     r = cenario["olga"].post("/api/v1/turmas", json={"disciplina": "TCC1", "curso_id": 1, "periodo_id": 1,
                                                      "professor_id": 1})
     assert r.status_code == 403
@@ -81,6 +83,7 @@ def test_rbn0801_so_a_coordenacao_cria_turma(cenario):
 
 
 def test_minhas_turmas_do_professor_com_contagem_de_alunos_e_tccs(cenario, caixa):
+    """CT-08.06-01 (CA-01): o professor vê a turma com as contagens de alunos e de TCCs corretas."""
     paulo = ativar(caixa, PROFESSOR["email"])
     [cartao] = paulo.get("/api/v1/turmas/minhas").json()
     assert cartao["codigo"] == "TCC1-EC-2026/2-1" and cartao["periodo"] == "2026/2"
