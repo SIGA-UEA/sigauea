@@ -143,6 +143,36 @@ def desligar_se_sem_acesso(db: Session, pessoa: Usuario, ator: Usuario | None) -
     return True
 
 
+DIAS_ACESSO_ALUNO = 7  # RN27: o aluno mantém o acesso por 7 dias depois da conclusão do TCC2 (RBN01.11)
+
+
+def revogar_alunos_concluidos(db: Session) -> int:
+    """DS-FL10-H (RBN01.11, RN27): revoga o acesso do aluno com TCC2 concluído há 7 dias ou mais.
+
+    2. Lista os alunos com TCC2 concluído há pelo menos 7 dias, conta ativa e ainda sem revogação no log (rodar duas
+       vezes no mesmo dia não repete nada; quem a coordenação reativar depois não é revogado de novo).
+    3. Revoga o acesso: a conta fica inativa e o login passa a ser negado; nenhum dado é excluído (CA-04).
+    4. Encerra as sessões abertas.
+    5. Registra no log a revogação, com o motivo RN27 (CA-05)."""
+    limite = agora() - timedelta(days=DIAS_ACESSO_ALUNO)
+    ja_revogados = select(LogAuditoria.entidade_id).where(LogAuditoria.acao == "revogar_acesso_aluno")
+    alunos = db.scalars(  # passo 2 (TCC1 aprovado não entra: CA-03)
+        select(Usuario).join(Tcc, Tcc.aluno_id == Usuario.id).where(
+            Tcc.etapa == "TCC2", Tcc.situacao == "CONCLUIDO", Tcc.concluido_em <= limite,
+            Usuario.ativo.is_(True), Usuario.id.not_in(ja_revogados),
+        ).distinct().order_by(Usuario.id)
+    ).all()
+    for aluno in alunos:
+        aluno.ativo = False  # passo 3
+        for sessao in db.scalars(select(Sessao).where(Sessao.usuario_id == aluno.id, Sessao.expira_em > agora())):
+            sessao.expira_em = agora()  # passo 4
+        auditoria.registrar(  # passo 5 (a rotina é o responsável: sem usuário)
+            db, ator_id=None, acao="revogar_acesso_aluno", entidade="usuario", entidade_id=aluno.id,
+            campo="ativo", anterior="ativo", novo="revogado: TCC2 concluído há 7 dias (RN27)",
+        )
+    return len(alunos)
+
+
 def expirar_vencidos(db: Session) -> dict:
     """POST /tarefas/expirar-acessos (CA-03, ControladorAcesso.revogarAcessosVencidos, no padrão do DS-FL10-H).
 
@@ -171,8 +201,9 @@ def expirar_vencidos(db: Session) -> dict:
         pessoas[acesso.usuario_id] = acesso.usuario
     db.flush()
     desligadas = sum(desligar_se_sem_acesso(db, p, None) for p in pessoas.values())  # passo 3
+    revogados = revogar_alunos_concluidos(db)  # RBN01.11: a mesma rotina diária revoga os alunos (DS-FL10-H)
     db.commit()
-    return {"expirados": len(vencidos), "contas_desligadas": desligadas}
+    return {"expirados": len(vencidos), "contas_desligadas": desligadas, "alunos_revogados": revogados}
 
 
 def link_do_convite(db: Session, pessoa: Usuario) -> str:
