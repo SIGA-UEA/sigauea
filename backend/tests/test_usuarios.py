@@ -181,6 +181,7 @@ def test_ct_01_08_03_e_01_08_04_inativado_nao_entra_e_reativado_volta(coord, cai
 
 
 def test_hu0108_ca4_nao_existe_rota_de_exclusao(coord, caixa):
+    """CT-01.08-17 (CA-03): não existe exclusão de usuário, só inativação."""
     criado = coord.post("/api/v1/alunos", json=ALUNO).json()
     assert coord.delete(f"/api/v1/usuarios/{criado['id']}").status_code == 405
 
