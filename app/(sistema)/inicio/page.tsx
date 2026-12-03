@@ -5,7 +5,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Selo } from "@/components/aviso";
 import { Icone } from "@/components/icone";
 import { useSessao } from "@/lib/sessao";
 import { api } from "@/lib/api";
@@ -16,37 +15,92 @@ type Cartao = {
   descricao: string;
   cor: string;
   perfis: Perfil[];
-  href?: string; // sem href = módulo ainda não implementado
+  exceto?: Perfil[]; // esconde de quem já tem outro cartão para a mesma tela, como no menu lateral
+  href: string;
 };
 
 const TODOS: Perfil[] = ["aluno", "orientador", "professor_disciplina", "coordenador", "membro_banca"];
+const DOCENTES: Perfil[] = ["orientador", "professor_disciplina"];
 
+// Um cartão por tela do menu lateral, com os mesmos perfis.
 const CARTOES: Cartao[] = [
+  {
+    titulo: "TCCs",
+    descricao: "Cadastro, acompanhamento, banca e defesa, avaliação, ata e correções dos trabalhos.",
+    cor: "bg-[#0b8043]",
+    perfis: TODOS,
+    href: "/tccs",
+  },
+  {
+    titulo: "Orientações",
+    descricao: "Aceitar ou recusar os pedidos de orientação e coorientação.",
+    cor: "bg-[#8430ce]",
+    perfis: DOCENTES,
+    href: "/orientacoes",
+  },
+  {
+    titulo: "Agenda de apresentações",
+    descricao: "Programação das defesas divulgadas.",
+    cor: "bg-[#0e7490]",
+    perfis: TODOS,
+    href: "/agenda",
+  },
+  {
+    titulo: "Indicadores",
+    descricao: "Situação dos TCCs, produção científica, desistências e participações em banca.",
+    cor: "bg-[#b45309]",
+    perfis: ["coordenador", ...DOCENTES],
+    href: "/indicadores",
+  },
+  {
+    titulo: "Ideias de TCC",
+    descricao: "Propor ideias de trabalho e comentar as propostas.",
+    cor: "bg-[#be185d]",
+    perfis: ["aluno", ...DOCENTES],
+    href: "/ideias",
+  },
+  {
+    titulo: "Análise de cadastros",
+    descricao: "Aprovar, devolver ou reprovar os cadastros de TCC enviados.",
+    cor: "bg-[#4338ca]",
+    perfis: ["coordenador"],
+    href: "/analise",
+  },
+  {
+    titulo: "Instrumento de avaliação",
+    descricao: "Critérios, pesos e faixas de nota usados pela banca.",
+    cor: "bg-[#0f766e]",
+    perfis: ["coordenador"],
+    href: "/instrumento-avaliacao",
+  },
+  {
+    titulo: "Turmas",
+    descricao: "Cadastrar turmas, incluir alunos e acompanhar as matrículas.",
+    cor: "bg-[#475569]",
+    perfis: ["coordenador"],
+    href: "/turmas",
+  },
+  {
+    titulo: "Minhas turmas",
+    descricao: "Alunos das suas turmas de TCC e encerramento da turma.",
+    cor: "bg-[#475569]",
+    perfis: DOCENTES,
+    exceto: ["coordenador"],
+    href: "/turmas",
+  },
+  {
+    titulo: "Minha turma",
+    descricao: "A turma de TCC em que você está matriculado(a).",
+    cor: "bg-[#475569]",
+    perfis: ["aluno"],
+    href: "/turmas",
+  },
   {
     titulo: "Usuários e perfis",
     descricao: "Cadastrar docentes e alunos, atribuir perfis, editar e inativar cadastros.",
     cor: "bg-azul",
     perfis: ["coordenador"],
     href: "/usuarios",
-  },
-  {
-    titulo: "TCCs",
-    descricao: "Cadastro, análise, orientação e acompanhamento dos trabalhos.",
-    cor: "bg-[#0b8043]",
-    perfis: ["aluno", "orientador", "professor_disciplina", "coordenador"],
-  },
-  {
-    titulo: "Defesas",
-    descricao: "Banca, agendamento, avaliação, ata e correções.",
-    cor: "bg-[#8430ce]",
-    perfis: ["orientador", "professor_disciplina", "coordenador", "membro_banca"],
-  },
-  {
-    titulo: "Agenda de apresentações",
-    descricao: "Programação das defesas divulgadas.",
-    href: "/agenda",
-    cor: "bg-[#0e7490]",
-    perfis: TODOS,
   },
 ];
 
@@ -58,7 +112,10 @@ export default function PaginaInicio() {
 
 function InicioInterno() {
   const { usuario } = useSessao();
-  const cartoes = CARTOES.filter((c) => c.perfis.some((p) => usuario.perfis.includes(p)));
+  const cartoes = CARTOES.filter(
+    (c) =>
+      c.perfis.some((p) => usuario.perfis.includes(p)) && !c.exceto?.some((p) => usuario.perfis.includes(p)),
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -75,39 +132,24 @@ function InicioInterno() {
       </section>
 
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {cartoes.map((cartao) => {
-          const conteudo = (
-            <>
+        {cartoes.map((cartao) => (
+          <li key={cartao.titulo}>
+            <Link
+              href={cartao.href}
+              className="flex h-full flex-col overflow-hidden rounded-xl border border-borda bg-superficie transition-shadow hover:shadow-md"
+            >
               <div className={`${cartao.cor} px-5 py-4 text-white`}>
                 <h2 className="text-lg font-medium">{cartao.titulo}</h2>
               </div>
               <div className="flex flex-1 flex-col gap-4 px-5 py-4">
                 <p className="text-sm text-suave">{cartao.descricao}</p>
-                <div className="mt-auto">
-                  {cartao.href ? (
-                    <span className="inline-flex items-center gap-1 text-sm font-medium text-azul-forte">
-                      Abrir <Icone nome="seta" className="size-4" />
-                    </span>
-                  ) : (
-                    <Selo cor="cinza">Em desenvolvimento</Selo>
-                  )}
-                </div>
+                <span className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-azul-forte">
+                  Abrir <Icone nome="seta" className="size-4" />
+                </span>
               </div>
-            </>
-          );
-          const moldura = "flex h-full flex-col overflow-hidden rounded-xl border border-borda bg-superficie";
-          return (
-            <li key={cartao.titulo}>
-              {cartao.href ? (
-                <Link href={cartao.href} className={`${moldura} transition-shadow hover:shadow-md`}>
-                  {conteudo}
-                </Link>
-              ) : (
-                <div className={`${moldura} opacity-80`}>{conteudo}</div>
-              )}
-            </li>
-          );
-        })}
+            </Link>
+          </li>
+        ))}
       </ul>
     </div>
   );
