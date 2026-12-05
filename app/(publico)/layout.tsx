@@ -16,9 +16,9 @@ export default function LayoutPublico({ children }: { children: React.ReactNode 
           <Marca clara />
         </div>
         <div className="relative max-w-md">
-          <h1 className="text-4xl leading-tight font-semibold text-balance">
+          <p className="text-4xl leading-tight font-semibold text-balance">
             O TCC inteiro em um só lugar, do cadastro à defesa.
-          </h1>
+          </p>
           <p className="mt-4 text-white/85">
             Sistema de gestão de Trabalhos de Conclusão de Curso do NUCOMP, na Escola Superior de
             Tecnologia da UEA.
