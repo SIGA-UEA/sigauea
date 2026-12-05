@@ -8,8 +8,10 @@ Os de desempenho medem tempo real: numa máquina ocupada, rode à parte ou pule 
 """
 
 import os
+import re
 import threading
 import time
+from pathlib import Path
 
 import pytest
 from fastapi import BackgroundTasks
@@ -17,11 +19,21 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.main import app
-from app.models import HistoricoSituacao, LogAuditoria, NotificacaoEmail, Tcc, Usuario
+from app.models import HistoricoSituacao, LogAuditoria, MatriculaTurma, NotificacaoEmail, Tcc, Usuario
 from app.services import auditoria, email, tccs
-from tests.conftest import ALUNO, ativar
+from tests.conftest import ALUNO, COORD, ativar
 from tests.test_analise_cadastro import ALUNO_B, _decidir, _enviado, _segundo_aluno
 from tests.test_tcc import ORIENTADOR, _aceitar, _rascunho, cenario  # noqa: F401
+
+RAIZ = Path(__file__).resolve().parents[2]  # raiz do repositório (o frontend fica ao lado de backend/)
+
+
+def _tela(caminho: str) -> str:
+    arquivo = RAIZ / caminho
+    if not arquivo.exists():
+        pytest.skip(f"frontend não está junto do backend ({caminho})")
+    return arquivo.read_text(encoding="utf-8")
+
 
 DESEMPENHO = pytest.mark.skipif(os.environ.get("PULAR_DESEMPENHO") == "1", reason="medição de tempo real (RNF01)")
 
@@ -119,20 +131,34 @@ def test_ct_03_03_07_trinta_envios_simultaneos_com_p95_ate_3_segundos(cenario, c
     assert [s for s, _, _ in resultados] == [200] * 30
     assert len({corpo["protocolo"] for _, _, corpo in resultados}) == 30
     p95 = _p95([t for _, t, _ in resultados])
+    print(f"\nCT-03.03-07: p95 = {p95:.2f} s em 30 envios simultâneos")  # aparece com pytest -s
     assert p95 <= 3.0, f"p95 = {p95:.2f} s"
 
 
 def test_ct_03_03_10_cancelar_a_confirmacao_nao_envia(cenario, db):
-    """CT-03.03-10 (CA-01), só pela API: cancelar a janela de confirmação (botão, X ou Esc) não chama a submissão;
-    sem ela, o cadastro continua em rascunho, sem protocolo e sem aviso ao orientador. A janela é conferida na
-    tela."""
+    """CT-03.03-10 (CA-01): na janela "Enviar cadastro para análise?", "Cancelar", o X e o Esc só fecham a janela;
+    só o botão "Enviar para análise" chama a submissão. Conferido no código da tela e, pela API, que sem a
+    chamada o cadastro continua em rascunho, sem protocolo e sem aviso ao orientador."""
+    pagina = _tela("app/(sistema)/tccs/cadastro/page.tsx")
+    modal = _tela("components/modal.tsx")
+    janela = pagina[pagina.index('<Modal titulo="Enviar cadastro para análise?"'):]
+    janela = janela[:janela.index("</Modal>")]
+    # X e Esc: a janela usa aoFechar, que só fecha; o Modal liga o X e o Esc (onCancel) a aoFechar
+    assert 'aoFechar={() => setConfirmando(false)}' in janela
+    assert re.search(r"onCancel=\{\(e\) => \{\s*e\.preventDefault\(\);\s*aoFechar\(\);\s*\}\}", modal)
+    assert 'aria-label="Fechar"' in modal and "onClick={aoFechar}" in modal
+    # Cancelar só fecha; só "Enviar para análise" chama enviar(), o único lugar que faz POST /submissao
+    assert re.search(r"onClick=\{\(\) => setConfirmando\(false\)\}>\s*Cancelar", janela)
+    assert re.search(r"onClick=\{enviar\}>\s*Enviar para análise", janela)
+    assert pagina.count("/submissao`") == 1
+    assert pagina.index("/submissao`") > pagina.index("async function enviar()")
+    # pela API: sem a chamada, nada foi enviado
     tcc = _rascunho(cenario).json()
     _aceitar(cenario)
     pronto = cenario["aluno"].get(f"/api/v1/tccs/{tcc['id']}").json()
-    assert pronto["pendencias"] == []  # passo 3 sem pendências: o botão "Enviar para análise" fica disponível
+    assert pronto["pendencias"] == []  # o botão "Enviar para análise" fica disponível
     assert pronto["situacao"] == "RASCUNHO" and pronto["protocolo"] is None
     assert db.scalar(select(NotificacaoEmail).where(NotificacaoEmail.tipo == "CADASTRO_SUBMETIDO")) is None
-
 
 def test_ct_03_03_12_falha_no_meio_do_envio_nao_deixa_nada_e_o_reenvio_funciona(cenario, db, monkeypatch):
     """CT-03.03-12 (CA-05), só pela API: se o envio cai no meio (conexão perdida, servidor fora), nada fica pela
@@ -228,7 +254,8 @@ def test_ct_03_05_07_fluxo_fl02_completo(cenario, coord, caixa, db):
     assert [d["resultado"] for d in final["decisoes"]] == ["DEVOLVIDO", "APROVADO"]
     db.expire_all()
     avisos = db.scalars(select(NotificacaoEmail).where(NotificacaoEmail.tipo == "RESULTADO_ANALISE")).all()
-    assert len(avisos) >= 2  # aluno e orientadora avisados das decisões
+    # DS-FL02: cada decisão avisa o aluno e a orientadora, então são 4 avisos nas duas decisões
+    assert sorted(a.destinatario for a in avisos) == sorted([ALUNO["email"], ORIENTADOR["email"]] * 2)
     acoes = [linha.acao for linha in db.scalars(select(LogAuditoria).where(LogAuditoria.entidade_id == tcc["id"]))]
     assert acoes.count("submeter_tcc") == 2 and acoes.count("decidir_cadastro") == 2
     assert acoes.count("gerar_protocolo") == 1  # o reenvio mantém o protocolo
@@ -285,8 +312,9 @@ def _novo_aluno(c, coord, caixa) -> TestClient:
 # ---------------------------------------------------------------- SCRUM-43 · RBN08.02 · incluir alunos na turma
 
 
-def test_ct_08_02_01_aluno_incluido_fica_matriculado(cenario, coord):
-    """CT-08.02-01 (CA-01): o aluno incluído aparece na turma com a situação "Matriculado"."""
+def test_ct_08_02_01_aluno_incluido_fica_matriculado(cenario, coord, db):
+    """CT-08.02-01 (CA-01, DS-FL11-B): o aluno incluído aparece na turma com a situação "Matriculado", e a inclusão
+    fica no log."""
     novo = coord.post("/api/v1/alunos", json={"nome": "Caio Aluno", "email": "caio@exemplo.com",
                                               "matricula": "24150066", "curso_id": 1}).json()
     r = coord.post(f"/api/v1/turmas/{cenario['turma']['id']}/alunos", json={"aluno_id": novo["id"]})
@@ -295,6 +323,13 @@ def test_ct_08_02_01_aluno_incluido_fica_matriculado(cenario, coord):
     assert caio["situacao"] == "MATRICULADO" and caio["incluido_em"]
     turma = coord.get(f"/api/v1/turmas/{cenario['turma']['id']}").json()
     assert {m["aluno"]["id"]: m["situacao"] for m in turma["alunos"]}[novo["id"]] == "MATRICULADO"
+    # DS-FL11-B, passo 8: a inclusão fica no log
+    db.expire_all()
+    matricula = db.scalar(select(MatriculaTurma).where(MatriculaTurma.aluno_id == novo["id"]))
+    log = db.scalar(select(LogAuditoria).where(LogAuditoria.acao == "incluir_aluno_turma",
+                                                LogAuditoria.entidade_id == matricula.id))
+    assert log is not None and log.valor_novo == cenario["turma"]["codigo"]
+    assert log.usuario_id == db.scalar(select(Usuario.id).where(Usuario.email == COORD))
 
 
 def test_ct_08_02_02_aluno_de_outro_curso_cadastra_o_tcc_sem_bloqueio(cenario, coord, caixa):
