@@ -417,7 +417,7 @@ function PassoCriterio({
                 marcado ? "border-azul bg-azul-claro/50 ring-1 ring-azul" : "border-borda bg-fundo hover:border-azul-borda"
               }`}
             >
-              <span className="flex flex-wrap items-center gap-2 text-[13px] font-medium">
+              <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
                 <input
                   type="radio"
                   name={`conceito-${criterio.id}`}
@@ -431,7 +431,7 @@ function PassoCriterio({
                   {br(f.minimo)} a {br(f.maximo)}
                 </span>
               </span>
-              <span className="text-[13px] leading-relaxed whitespace-pre-line">{criterio[TEXTO[c]]}</span>
+              <span className="text-sm leading-relaxed whitespace-pre-line">{criterio[TEXTO[c]]}</span>
             </label>
           );
         })}
@@ -537,7 +537,7 @@ function TabelaNotas({ linhas, total }: { linhas: Linha[]; total: number | null 
                 ) : (
                   l.criterio.nome
                 )}
-                <span className="block text-xs text-suave">{l.problema ?? l.criterio.parte}</span>
+                <span className="block text-sm text-suave">{l.problema ?? l.criterio.parte}</span>
               </td>
               <td className="py-2 pr-3 text-right">{br(l.criterio.peso)}</td>
               <td className="py-2 pr-3">
