@@ -62,8 +62,9 @@ def _ana(coord, caixa) -> tuple[dict, TestClient]:
 # ---------------------------------------------------------------- SCRUM-27 · RBN01.07 · redefinir senha
 
 
-def test_ct_01_07_07_conta_inativada_recebe_a_mesma_resposta_sem_email(coord, caixa, anonimo):
-    """CT-01.07-07 (CA-02): conta inativada pede o link; a resposta é a mesma (202) e nenhum e-mail sai."""
+def test_ct_01_07_07_conta_inativada_recebe_a_mesma_resposta_sem_email(coord, caixa, anonimo, db):
+    """CT-01.07-07 (CA-02, DS-FL10-B): conta inativada pede o link; a resposta é a mesma (202), nenhum e-mail
+    sai e nada vai para o log."""
     docente = coord.post("/api/v1/docentes", json=DOCENTE).json()
     ativar(caixa, DOCENTE["email"])
     coord.patch(f"/api/v1/usuarios/{docente['id']}/inativar")
@@ -72,16 +73,21 @@ def test_ct_01_07_07_conta_inativada_recebe_a_mesma_resposta_sem_email(coord, ca
     r = anonimo.post(ESQUECI, json={"email": DOCENTE["email"]})
     assert r.status_code == 202 and r.json() == padrao.json()
     assert caixa[antes:] == []
+    db.expire_all()  # DS-FL10-B, passo 9: o pedido só vai para o log com a conta ativa
+    assert db.scalar(select(LogAuditoria).where(LogAuditoria.acao == "pedir_recuperacao")) is None
 
 
-def test_ct_01_07_08_conta_sem_ativacao_recebe_a_mesma_resposta_sem_email(coord, caixa, anonimo):
-    """CT-01.07-08 (CA-02): conta que ainda não foi ativada pede o link; a resposta é a mesma e nenhum e-mail sai."""
+def test_ct_01_07_08_conta_sem_ativacao_recebe_a_mesma_resposta_sem_email(coord, caixa, anonimo, db):
+    """CT-01.07-08 (CA-02, DS-FL10-B): conta que ainda não foi ativada pede o link; a resposta é a mesma, nenhum
+    e-mail sai e nada vai para o log."""
     coord.post("/api/v1/docentes", json=DOCENTE)
     padrao = anonimo.post(ESQUECI, json={"email": "ninguem@uea.edu.br"})
     antes = len(caixa)
     r = anonimo.post(ESQUECI, json={"email": DOCENTE["email"]})
     assert r.status_code == 202 and r.json() == padrao.json()
     assert caixa[antes:] == []
+    db.expire_all()  # DS-FL10-B, passo 9: o pedido só vai para o log com a conta ativa
+    assert db.scalar(select(LogAuditoria).where(LogAuditoria.acao == "pedir_recuperacao")) is None
 
 
 def test_ct_01_07_09_codigo_alterado_ou_ausente_e_invalido(anonimo, caixa):
@@ -136,8 +142,8 @@ def test_ct_01_07_14_senha_antiga_recusada_e_nova_entra(anonimo, caixa):
 
 
 def test_ct_01_07_15_troca_de_senha_derruba_a_sessao_do_outro_navegador(anonimo, caixa):
-    """CT-01.07-15 (CA-03): a sessão aberta em outro navegador cai; a próxima página restrita responde 401, e a tela
-    leva a /entrar com "Sua sessão expirou"."""
+    """CT-01.07-15 (CA-03), só pela API: a sessão aberta em outro navegador cai e a próxima página restrita responde
+    401. O redirecionamento para /entrar com "Sua sessão expirou" é da tela."""
     outro_navegador = _logado()
     assert outro_navegador.get("/api/v1/auth/me").status_code == 200
     token = _link(anonimo, caixa)
@@ -233,14 +239,23 @@ def test_ct_01_08_09_email_sem_arroba_e_recusado(coord, caixa):
 
 
 def test_ct_01_08_10_cancelar_nao_altera_nada(coord, caixa, db):
-    """CT-01.08-10 (CA-01), só pela API: "Cancelar" fecha a janela sem chamar a API; sem a chamada, o cadastro fica
-    como estava e nada vai para o log. A janela é conferida na tela."""
+    """CT-01.08-10 (CA-01): na janela de edição, "Cancelar", o X e o Esc só fecham; só "Salvar alterações" envia o
+    formulário, que é o único caminho até PUT /usuarios. Conferido no código da tela e, pela API, que sem a
+    chamada o cadastro fica como estava e nada vai para o log."""
+    form = _tela("app/(sistema)/usuarios/formulario-usuario.tsx")
+    pagina = _tela("app/(sistema)/usuarios/page.tsx")
+    botao = _tela("components/botao.tsx")
+    assert re.search(r"onClick=\{aoFechar\}>\s*Cancelar", form)  # Cancelar só fecha
+    assert re.search(r'<button\s+type="button"\s+\{\.\.\.resto\}', botao)  # e não envia o formulário
+    assert "<Modal titulo={titulo} aoFechar={aoFechar}" in form  # X e Esc usam o mesmo aoFechar
+    assert "<form onSubmit={salvar}" in form and 'type="submit"' in form
+    assert form.index("/usuarios/${usuario.id}`") > form.index("async function salvar(")  # o PUT só sai de salvar
+    assert "aoFechar={() => setFormulario(null)}" in pagina  # fechar só some com a janela
     ana = coord.post("/api/v1/alunos", json=ALUNO).json()
     depois = coord.get(f"/api/v1/alunos/{ana['id']}").json()
     campos = ("nome", "email", "matricula", "curso", "telefone", "situacao")
     assert {c: depois[c] for c in campos} == {c: ana[c] for c in campos}
     assert db.scalar(select(LogAuditoria).where(LogAuditoria.acao == "editar_usuario")) is None
-
 
 def test_ct_01_08_11_salvar_sem_mudar_nada_nao_da_erro_nem_log(coord, caixa, db):
     """CT-01.08-11 (CA-01): salvar com os mesmos dados responde 200, sem erro e sem linha no log."""
@@ -315,8 +330,8 @@ def test_ct_01_08_19_nome_novo_aparece_para_o_aluno(coord, caixa):
 
 
 def test_ct_01_08_20_inativar_derruba_a_sessao_aberta(coord, caixa):
-    """CT-01.08-20 (CA-03): a pessoa logada em outro navegador é inativada; a próxima tela responde 401, e a tela leva
-    a /entrar?motivo=sessao com "Sua sessão expirou"."""
+    """CT-01.08-20 (CA-03), só pela API: a pessoa logada em outro navegador é inativada e a próxima tela responde
+    401. O redirecionamento para /entrar?motivo=sessao com "Sua sessão expirou" é da tela."""
     ana, cliente = _ana(coord, caixa)
     assert cliente.get("/api/v1/auth/me").status_code == 200
     coord.patch(f"/api/v1/usuarios/{ana['id']}/inativar")
