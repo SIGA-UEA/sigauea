@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
+import { DataPorExtenso } from "@/components/data-por-extenso";
 import { Campo, Entrada, Selecao } from "@/components/campo";
 import { Icone } from "@/components/icone";
 import { Modal } from "@/components/modal";
@@ -340,12 +341,18 @@ function NovoPeriodo({ aoFechar, aoCriar }: { aoFechar: () => void; aoCriar: (p:
           <Entrada value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="2026/2" erro={erros.codigo} />
         </Campo>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo rotulo="Início" obrigatorio erro={erros.inicio}>
-            <Entrada type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} erro={erros.inicio} />
-          </Campo>
-          <Campo rotulo="Fim" obrigatorio erro={erros.fim}>
-            <Entrada type="date" value={fim} onChange={(e) => setFim(e.target.value)} erro={erros.fim} />
-          </Campo>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Campo rotulo="Início" obrigatorio erro={erros.inicio}>
+              <Entrada type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} erro={erros.inicio} />
+            </Campo>
+            <DataPorExtenso data={inicio} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Campo rotulo="Fim" obrigatorio erro={erros.fim}>
+              <Entrada type="date" value={fim} onChange={(e) => setFim(e.target.value)} erro={erros.fim} />
+            </Campo>
+            <DataPorExtenso data={fim} />
+          </div>
         </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Botao variante="texto" onClick={aoFechar}>

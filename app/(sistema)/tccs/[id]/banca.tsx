@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Aviso, Selo } from "@/components/aviso";
 import { Botao } from "@/components/botao";
+import { DataPorExtenso } from "@/components/data-por-extenso";
 import { Campo, Entrada, ESTILO_ENTRADA, Selecao } from "@/components/campo";
 import { Modal } from "@/components/modal";
 import { DivulgacaoNaAgenda } from "./divulgacao";
@@ -556,6 +557,7 @@ function FormularioAgendamento({
           <Entrada type="time" value={dados.fim} onChange={mudar("fim")} erro={erros.fim} />
         </Campo>
       </div>
+      <DataPorExtenso data={dados.data} inicio={dados.inicio} fim={dados.fim} />
       <Campo rotulo="Formato" obrigatorio erro={erros.formato}>
         <Selecao value={dados.formato} onChange={mudar("formato")}>
           {(Object.keys(NOME_FORMATO) as FormatoDefesa[]).map((f) => (
@@ -1017,9 +1019,12 @@ function ConvocarSuplente({
             ))}
           </Selecao>
         </Campo>
-        <Campo rotulo="Data" obrigatorio erro={erros.data}>
-          <Entrada type="date" value={data} onChange={(e) => setData(e.target.value)} erro={erros.data} />
-        </Campo>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Campo rotulo="Data" obrigatorio erro={erros.data}>
+            <Entrada type="date" value={data} onChange={(e) => setData(e.target.value)} erro={erros.data} />
+          </Campo>
+          <DataPorExtenso data={data} />
+        </div>
         <Campo rotulo="Motivo" obrigatorio erro={erros.motivo}>
           <textarea
             value={motivo}

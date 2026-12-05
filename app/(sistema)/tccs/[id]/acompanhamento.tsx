@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Aviso, Selo } from "@/components/aviso";
 import { Botao } from "@/components/botao";
+import { DataPorExtenso } from "@/components/data-por-extenso";
 import { Campo, Entrada } from "@/components/campo";
 import { Modal } from "@/components/modal";
 import { api, ErroApi } from "@/lib/api";
@@ -194,9 +195,12 @@ export function SecaoTarefas({ tcc }: { tcc: Tcc }) {
             <Campo rotulo="Nova tarefa" obrigatorio erro={erros.descricao}>
               <Entrada value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={300} erro={erros.descricao} />
             </Campo>
-            <Campo rotulo="Prazo" obrigatorio erro={erros.prazo}>
-              <Entrada type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} erro={erros.prazo} />
-            </Campo>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Campo rotulo="Prazo" obrigatorio erro={erros.prazo}>
+                <Entrada type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} erro={erros.prazo} />
+              </Campo>
+              <DataPorExtenso data={prazo} />
+            </div>
           </div>
           <div>
             <Botao type="submit" pequeno carregando={enviando}>
