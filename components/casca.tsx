@@ -19,7 +19,9 @@ type Item = { href: string; rotulo: string; icone: NomeIcone; perfis?: Perfil[];
 // de novo em cada rota. A pessoa externa (RBN01.12 e RBN01.13) vê só os itens com "externo".
 const MENU: Item[] = [
   { href: "/inicio", rotulo: "Início", icone: "inicio", externo: true },
-  { href: "/tccs", rotulo: "TCCs", icone: "documento", externo: true },
+  // IHC-05: para o aluno, o item tem o mesmo nome da página ("Meu TCC"), como já acontece em Turmas
+  { href: "/tccs", rotulo: "TCCs", icone: "documento", externo: true, exceto: ["aluno"] },
+  { href: "/tccs", rotulo: "Meu TCC", icone: "documento", perfis: ["aluno"] },
   { href: "/orientacoes", rotulo: "Orientações", icone: "certo", perfis: ["orientador", "professor_disciplina"] },
   { href: "/agenda", rotulo: "Agenda", icone: "relogio" },
   {
