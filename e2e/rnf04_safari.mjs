@@ -9,6 +9,9 @@
 //     (Meu TCC, TCCs, agenda, turmas, orientações, indicadores, usuários);
 //   - em cada tela confere o título, a ausência de rolagem horizontal e que o botão principal cabe na largura.
 //
+// A página do TCC é dividida em abas (IHC-01): o roteiro abre a aba certa pelo endereço (?aba=documentos,
+// ?aba=avaliacao), o que também funciona na versão sem abas, que ignora o parâmetro.
+//
 // Pré-condição: banco de demonstração NOVO (python -m app.seed --demo), API em :8000 e tela em http://localhost:3000
 // (ou SIGA_URL). Os dados que faltam no --demo (TCC, banca e defesa) são criados pela API no começo; rodar de novo
 // no mesmo banco reaproveita o TCC já criado. Para rodar no Chrome em vez do WebKit: MOTOR=chromium.
@@ -257,7 +260,7 @@ const versoes = (p) => p.locator("section", { has: p.locator("#titulo-versoes") 
 {
   // Em 360 px a aluna envia um PDF de verdade
   const tela = TELAS[0];
-  const { contexto, pagina } = await abrir("aluno", tela, `/tccs/${tccId}`);
+  const { contexto, pagina } = await abrir("aluno", tela, `/tccs/${tccId}?aba=documentos`);
   const secao = versoes(pagina);
   await secao.scrollIntoViewIfNeeded().catch(() => {});
   await conferir(pagina, tela, "Documentos e versões · formulário de envio", "06_documentos_envio", {
@@ -276,7 +279,7 @@ const versoes = (p) => p.locator("section", { has: p.locator("#titulo-versoes") 
 }
 {
   const tela = TELAS[1];
-  const { contexto, pagina } = await abrir("aluno", tela, `/tccs/${tccId}`);
+  const { contexto, pagina } = await abrir("aluno", tela, `/tccs/${tccId}?aba=documentos`);
   await versoes(pagina).scrollIntoViewIfNeeded().catch(() => {});
   await conferir(pagina, tela, "Documentos e versões · lista de versões", "06_documentos_lista", {
     titulo: versoes(pagina).getByText("tcc-rnf04.pdf"),
@@ -306,7 +309,7 @@ if (!agendamento.ok() && agendamento.status() !== 409) {
   console.log(`Aviso: a defesa não foi agendada (HTTP ${agendamento.status()}): ${await agendamento.text()}`);
 }
 // O rascunho da avaliação abre desde o agendamento; o envio só vale depois da defesa.
-await emCadaTela("banca", `/tccs/${tccId}`, "Lançamento de notas · Minha avaliação", "07_notas", (p) => ({
+await emCadaTela("banca", `/tccs/${tccId}?aba=avaliacao`, "Lançamento de notas · Minha avaliação", "07_notas", (p) => ({
   titulo: p.getByRole("heading", { name: "Minha avaliação" }),
   botao: p.getByRole("button", { name: "Salvar rascunho" }),
 }));
