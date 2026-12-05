@@ -438,7 +438,8 @@ def test_ct_01_13_06_aluno_e_outro_docente_recebem_403(banca, db):
 
 
 def test_e1_campo_faltando_da_400_com_o_campo(banca):
-    """E1 e DS-FL03-D: nome, e-mail e instituição obrigatórios (400 com os campos)."""
+    """CT-06.02-03 (RBN06.02 CA-03), E1 e DS-FL03-D: nome, e-mail e instituição obrigatórios (400 com os
+    campos)."""
     r = _informar(banca, externo={"nome": "Beto", "email": "beto@inpa.gov.br"})
     assert r.status_code == 400 and "instituicao" in r.json()["campos"]
     assert _informar(banca, externo={**BETO, "email": "sem-arroba"}).status_code == 400
