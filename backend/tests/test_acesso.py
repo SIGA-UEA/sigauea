@@ -241,6 +241,8 @@ def test_ct_01_07_03_e_01_07_04_e_01_07_06_troca_a_senha_desbloqueia_e_link_nao_
 
 
 def test_hu0107_token_de_ativacao_nao_serve_para_redefinir(coord, caixa, anonimo):
+    """CT-01.07-10 (CA-04): o código do link de ativação não abre /redefinir-senha ("Este link não é
+    válido.")."""
     coord.post("/api/v1/alunos", json=ALUNO)
     r = anonimo.post(
         "/api/v1/auth/redefinir-senha", json={"token": caixa[-1]["token"], "senha": SENHA}
