@@ -21,3 +21,16 @@ export async function buscarUsuarioLogado(): Promise<Usuario> {
   if (!resposta.ok) throw new Error("A API não respondeu ao conferir a sessão.");
   return resposta.json();
 }
+
+// Consulta de leitura feita no servidor do Next com a sessão de quem está logado. Usada só para montar o título da
+// aba do navegador (IHC-06): qualquer falha devolve null e a tela mantém o título genérico, sem redirecionar.
+export async function consultarNoServidor<T>(caminho: string): Promise<T | null> {
+  const token = (await cookies()).get("siga_sessao")?.value;
+  if (!token) return null;
+  try {
+    const resposta = await fetch(`${API_URL}/api/v1${caminho}`, { headers: { Authorization: `Bearer ${token}` } });
+    return resposta.ok ? ((await resposta.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
