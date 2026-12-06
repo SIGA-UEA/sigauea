@@ -74,6 +74,9 @@ function Formulario() {
           Primeiro acesso? Abra o link de ativação enviado ao seu e-mail quando a coordenação fez o
           seu cadastro.
         </p>
+        <Link href="/ajuda" className="font-medium text-azul-forte hover:underline">
+          Precisa de ajuda?
+        </Link>
       </div>
     </form>
   );
