@@ -1,0 +1,12 @@
+{
+  "name": "siga-uea-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Roteiros de tela (end-to-end) dos casos de teste que só existem no navegador. Separado do package.json do sistema.",
+  "scripts": {
+    "cts-perfil": "node cts_perfil.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
