@@ -299,7 +299,7 @@ function Fila({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className={`text-[13px] text-suave ${selecionado ? "hidden lg:block" : ""}`}>
+      <p className={`text-sm text-suave ${selecionado ? "hidden lg:block" : ""}`}>
         Ordenados do mais antigo para o mais recente.
       </p>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
@@ -315,9 +315,9 @@ function Fila({
                     selecionado === c.id ? "border-azul ring-1 ring-azul" : "border-borda"
                   }`}
                 >
-                  <p className="font-mono text-[13px] text-suave">{c.protocolo}</p>
+                  <p className="font-mono text-sm text-suave">{c.protocolo}</p>
                   <p className="font-medium break-words">{c.titulo}</p>
-                  <p className="text-[13px] text-suave">
+                  <p className="text-sm text-suave">
                     {c.aluno.nome} · {c.curso.sigla} · {c.etapa}
                   </p>
                   <p className="mt-1.5 flex items-center gap-1.5 text-[13px]">
@@ -628,15 +628,15 @@ function JaAnalisados({
                 <span className="block text-[13px] text-suave">
                   {c.aluno.nome} · {c.curso.sigla} · {c.periodo}
                 </span>
-                <span className="mt-1 block text-[13px] font-medium text-azul-forte">Ver cadastro e PDF</span>
+                <span className="mt-1 block text-sm font-medium text-azul-forte">Ver cadastro e PDF</span>
               </span>
               <span className="block min-w-0">
                 <SeloSituacao situacao={c.situacao} />
                 {c.decisao?.parecer && (
-                  <span className="mt-1 block text-[13px] break-words text-suave">{c.decisao.parecer}</span>
+                  <span className="mt-1 block text-sm break-words text-suave">{c.decisao.parecer}</span>
                 )}
                 {c.decisao && (
-                  <span className="block text-[12px] text-suave">
+                  <span className="block text-sm text-suave">
                     {c.decisao.coordenador.nome} · {dataHora(c.decisao.decidido_em)}
                   </span>
                 )}

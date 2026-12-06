@@ -250,7 +250,7 @@ export default function PaginaAgenda() {
                   <div className="flex w-16 shrink-0 flex-col items-center text-center">
                     <Icone nome="relogio" className="size-4 text-suave" />
                     <span className="mt-1 text-lg font-semibold">{hora(a.inicio)}</span>
-                    <span className="text-xs text-suave">até {hora(a.fim)}</span>
+                    <span className="text-sm text-suave">até {hora(a.fim)}</span>
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <h3 className="font-medium">{a.titulo}</h3>

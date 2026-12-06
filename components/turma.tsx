@@ -44,7 +44,7 @@ export function CartaoTurma({ turma, aluno }: { turma: TurmaCartao; aluno: boole
         <div className="flex items-center gap-2.5 text-[15px]">
           <Avatar nome={turma.professor.nome} />
           <span className="min-w-0">
-            {aluno && <span className="block text-xs text-suave">Professor responsável</span>}
+            {aluno && <span className="block text-sm text-suave">Professor responsável</span>}
             {turma.professor.nome}
           </span>
         </div>
@@ -62,7 +62,7 @@ export function CartaoTurma({ turma, aluno }: { turma: TurmaCartao; aluno: boole
                 <span className="line-clamp-2 font-medium">{turma.meu_tcc.titulo}</span>
                 <span className="flex flex-wrap items-center gap-2">
                   <SeloSituacao situacao={turma.meu_tcc.situacao} />
-                  {turma.meu_tcc.protocolo && <span className="font-mono text-xs text-suave">{turma.meu_tcc.protocolo}</span>}
+                  {turma.meu_tcc.protocolo && <span className="font-mono text-sm text-suave">{turma.meu_tcc.protocolo}</span>}
                 </span>
               </div>
             ) : (
