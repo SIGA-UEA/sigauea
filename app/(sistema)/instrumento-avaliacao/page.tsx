@@ -14,6 +14,7 @@ import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
 import { Campo, Entrada } from "@/components/campo";
 import { Icone } from "@/components/icone";
+import { mudou, useAvisoAoSair } from "@/components/aviso-ao-sair";
 import { api, ErroApi } from "@/lib/api";
 import { useSessao } from "@/lib/sessao";
 import {
@@ -284,6 +285,9 @@ function Edicao({
   const [somasIncorretas, setSomasIncorretas] = useState<SomaIncorreta[]>([]);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  // IHC-15: critérios, pesos e textos editados se perdem ao sair da tela sem salvar
+  const [rascunhoInicial] = useState(rascunho);
+  const janelaSair = useAvisoAoSair(!salvando && mudou(rascunho, rascunhoInicial));
 
   function mudar(componente: number, chave: string, campo: keyof CriterioEntrada, valor: string) {
     setRascunho((r) => ({
@@ -380,6 +384,7 @@ function Edicao({
 
   return (
     <div className="flex flex-col gap-4">
+      {janelaSair}
       <Aviso tipo="info">
         Altere critérios, pesos ou textos dos conceitos. Em cada parte, os pesos precisam somar os pontos da parte
         (escrita {numero(instrumento.componentes[0]?.pontos ?? 7)}; oral{" "}
