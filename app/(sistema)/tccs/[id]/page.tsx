@@ -75,6 +75,8 @@ function ConteudoTcc() {
   const externo = usuario.tipo === "externo";
   const router = useRouter();
   const abaDoEndereco = useSearchParams().get("aba");
+  // Link antigo dos e-mails do artigo (/tccs/{id}#artigo): o artigo fica na aba Resumo. Lido uma vez, na entrada.
+  const [ancora] = useState(() => (typeof window === "undefined" ? "" : window.location.hash));
   const [tcc, setTcc] = useState<Tcc | null>(null);
   const [erro, setErro] = useState("");
   // A defesa vigente é buscada uma vez e repassada às seções que dependem dela (presença, avaliação e resultado).
@@ -105,6 +107,34 @@ function ConteudoTcc() {
       .finally(() => setBancaPronta(true));
   }, [id, externo, usuario.id]);
 
+  // Sem ?aba= no endereço, a aba escolhida na entrada vai para o endereço (com o #artigo, se houver): assim ela
+  // não muda sozinha quando o TCC muda depois (ex.: a defesa é agendada e a aba padrão passaria a ser outra).
+  const abaInicial =
+    !tcc || abaDoEndereco
+      ? null
+      : ancora === "#artigo"
+        ? "resumo"
+        : externo || bancaPronta
+          ? abaDaEtapa(tcc, (defesaId ?? defesaExterna) !== null, daBanca, externo)
+          : null;
+  useEffect(() => {
+    if (abaInicial) router.replace(`/tccs/${id}?aba=${abaInicial}${ancora}`, { scroll: false });
+  }, [abaInicial, ancora, id, router]);
+
+  // Com #artigo, desce até a seção do artigo quando ela aparecer (ela carrega os próprios dados)
+  useEffect(() => {
+    if (ancora !== "#artigo" || !tcc) return;
+    let tentativas = 0;
+    const procurar = window.setInterval(() => {
+      const alvo = document.getElementById("artigo");
+      if (alvo || ++tentativas > 25) {
+        window.clearInterval(procurar);
+        alvo?.scrollIntoView({ block: "start" });
+      }
+    }, 200);
+    return () => window.clearInterval(procurar);
+  }, [ancora, tcc]);
+
   if (erro) return <Aviso tipo="erro">{erro}</Aviso>;
   if (!tcc)
     return (
@@ -123,7 +153,12 @@ function ConteudoTcc() {
   );
   const pedida = abas.find((a) => a === abaDoEndereco);
   const aba: Aba | null =
-    pedida ?? (externo || bancaPronta ? abaDaEtapa(tcc, (defesaId ?? defesaExterna) !== null, daBanca, externo) : null);
+    pedida ??
+    (ancora === "#artigo"
+      ? "resumo"
+      : externo || bancaPronta
+        ? abaDaEtapa(tcc, (defesaId ?? defesaExterna) !== null, daBanca, externo)
+        : null);
   const trocarAba = (nova: Aba) => router.replace(`/tccs/${id}?aba=${nova}`, { scroll: false });
   const painel = (a: Aba) => ({
     role: "tabpanel" as const,
@@ -266,23 +301,30 @@ function ConteudoTcc() {
 
       {(!externo || defesaExterna !== null) && (
         <div {...painel("avaliacao")}>
-          {externo ? (
-            <SecaoAvaliacao defesaId={defesaExterna!} aoEnviar={() => setEnvios((n) => n + 1)} />
-          ) : defesaId === null ? (
+          {/* Um aviso só por painel: o SemConteudo aparece apenas quando é o único filho (only:block) */}
+          {!externo && defesaId === null ? (
             <SemConteudo>
               A avaliação e o resultado aparecem aqui depois que a defesa for agendada, na aba Banca e defesa.
             </SemConteudo>
           ) : (
             <>
-              <SecaoAvaliacao defesaId={defesaId} aoEnviar={() => setEnvios((n) => n + 1)} />
-              <SecaoResultado
-                defesaId={defesaId}
-                envios={envios}
-                aoMudar={() => setVersaoResultado((n) => n + 1)}
-              />
+              {externo ? (
+                <SecaoAvaliacao defesaId={defesaExterna!} aoEnviar={() => setEnvios((n) => n + 1)} />
+              ) : (
+                <>
+                  <SecaoAvaliacao defesaId={defesaId!} aoEnviar={() => setEnvios((n) => n + 1)} />
+                  <SecaoResultado
+                    defesaId={defesaId!}
+                    envios={envios}
+                    aoMudar={() => setVersaoResultado((n) => n + 1)}
+                  />
+                </>
+              )}
+              <SemConteudo>
+                Ainda não há avaliação nem resultado para mostrar. Eles aparecem aqui depois da defesa.
+              </SemConteudo>
             </>
           )}
-          <SemConteudo>Ainda não há avaliação nem resultado para mostrar. Eles aparecem aqui depois da defesa.</SemConteudo>
         </div>
       )}
 

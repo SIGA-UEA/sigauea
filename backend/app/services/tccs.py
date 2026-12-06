@@ -376,7 +376,7 @@ def _mensagem_resposta(o: Orientacao) -> tuple[str, str]:
             f"{o.professor.nome} recusou o pedido de orientação. Motivo: {o.motivo_recusa}\n"
             "Indique outro orientador para poder submeter o cadastro."
         )
-    return assunto, f"Olá, {aluno.nome}.\n\n{texto}\n\n{config.FRONTEND_URL}/tccs/{o.tcc_id}\n"
+    return assunto, f"Olá, {aluno.nome}.\n\n{texto}\n\n{config.FRONTEND_URL}/tccs/{o.tcc_id}?aba=orientacao\n"
 
 
 NOME_RESULTADO = {"APROVADO": "aprovado", DEVOLVIDO: "devolvido para correção", "REPROVADO": "reprovado"}
@@ -934,7 +934,7 @@ def substituir_orientador(
             db, tarefas, pessoa_, "SUBSTITUICAO_ORIENTADOR", "SIGA UEA: substituição de orientador",
             f"Olá, {pessoa_.nome}.\n\nA coordenação substituiu o orientador do TCC \"{tcc.titulo}\": "
             f"{anterior.nome} deixa a orientação e {novo.professor.nome} recebe o pedido para orientar o trabalho."
-            f"\nJustificativa: {justificativa}\n\n{config.FRONTEND_URL}/tccs/{tcc.id}\n",
+            f"\nJustificativa: {justificativa}\n\n{config.FRONTEND_URL}/tccs/{tcc.id}?aba=orientacao\n",
             entidade="tcc", entidade_id=tcc.id,
         )
     db.commit()
