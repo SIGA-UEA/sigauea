@@ -96,7 +96,7 @@ export function DefinirSenha({ tipo }: { tipo: "ativacao" | "recuperacao" }) {
   if (motivo) {
     return (
       <div className="flex flex-col gap-5">
-        <h2 className="text-2xl font-semibold">{textos.titulo}</h2>
+        <h1 className="text-2xl font-semibold">{textos.titulo}</h1>
         <Aviso tipo="alerta">
           <strong>{PROBLEMA[motivo]}</strong>{" "}
           {tipo === "ativacao"
@@ -118,7 +118,7 @@ export function DefinirSenha({ tipo }: { tipo: "ativacao" | "recuperacao" }) {
   return (
     <form onSubmit={salvar} className="flex flex-col gap-5">
       <div>
-        <h2 className="text-2xl font-semibold">{textos.titulo}</h2>
+        <h1 className="text-2xl font-semibold">{textos.titulo}</h1>
         <p className="mt-1 text-sm text-suave">{textos.subtitulo}</p>
       </div>
 

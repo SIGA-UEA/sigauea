@@ -36,7 +36,7 @@ export default function PaginaEsqueciSenha() {
   return (
     <form onSubmit={enviar} className="flex flex-col gap-5">
       <div>
-        <h2 className="text-2xl font-semibold">Esqueci minha senha</h2>
+        <h1 className="text-2xl font-semibold">Esqueci minha senha</h1>
         <p className="mt-1 text-sm text-suave">
           Informe o seu e-mail cadastrado. Enviaremos um link para você criar uma nova senha.
         </p>

@@ -44,7 +44,7 @@ function Formulario() {
   return (
     <form onSubmit={entrar} className="flex flex-col gap-5">
       <div>
-        <h2 className="text-2xl font-semibold">Entrar</h2>
+        <h1 className="text-2xl font-semibold">Entrar</h1>
         <p className="mt-1 text-sm text-suave">Use o seu e-mail e a sua senha.</p>
       </div>
 
