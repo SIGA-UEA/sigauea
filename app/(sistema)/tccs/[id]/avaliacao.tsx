@@ -7,11 +7,12 @@
 // inclusive antes da defesa; o envio só é liberado depois dela (decisão da equipe, 07/11/2026).
 // A conta da tela é só para acompanhar: quem grava ponderadas e total é a API (RBN10.04, CA-05).
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { Aviso, Selo } from "@/components/aviso";
 import { Botao } from "@/components/botao";
 import { Campo, Entrada } from "@/components/campo";
 import { Modal } from "@/components/modal";
+import { mudou, useAvisoAoSair } from "@/components/aviso-ao-sair";
 import { api, ErroApi } from "@/lib/api";
 import {
   dataHora,
@@ -38,6 +39,9 @@ type Item = CriterioAvaliacao & { parte: string };
 const br = (n: number, casas = 1) => n.toFixed(casas).replace(".", ",");
 
 // Nota digitada ("7,5" ou "7.5") em décimos inteiros; null se não for um número com até 1 casa.
+// IHC-15: espera depois da última mudança para gravar o rascunho sozinho
+const AUTOSALVAR_MS = 3000;
+
 function decimos(texto: string): number | null {
   const t = texto.trim().replace(",", ".");
   if (!/^\d{1,2}(\.\d)?$/.test(t)) return null;
@@ -138,6 +142,12 @@ function Formulario({
   const [erroParecer, setErroParecer] = useState("");
   const [salvando, setSalvando] = useState<"rascunho" | "envio" | null>(null);
   const [confirmar, setConfirmar] = useState(false);
+  // IHC-15: o que já está gravado como rascunho. Diferente do que está na tela = alteração não salva: avisa ao sair
+  // e grava sozinho alguns segundos depois da última mudança.
+  const [gravado, setGravado] = useState(() => ({ valores, parecer }));
+  const [automatico, setAutomatico] = useState<{ tipo: "salvando" | "salvo" | "falhou"; hora?: string } | null>(null);
+  const sujo = mudou({ valores, parecer }, gravado);
+  const janelaSair = useAvisoAoSair(sujo);
 
   const n = criterios.length;
   const valor = (id: number): Valor => valores[id] ?? { nota: "" };
@@ -189,16 +199,45 @@ function Formulario({
     setAviso({ tipo: "erro", texto: e.message });
   }
 
+  // Rascunho automático: não mostra erro nem muda de passo; um critério pela metade espera ser completado.
+  const podeAutosalvar =
+    sujo && salvando === null && automatico?.tipo !== "salvando" && !criterios.some((k) => valor(k.id).conceito && !completo(k));
+  const autosalvar = useEffectEvent(async () => {
+    const corpo = lancados();
+    if (!corpo) return;
+    const enviado = { valores, parecer };
+    setAutomatico({ tipo: "salvando" });
+    try {
+      const minha = await api<MinhaAvaliacao>(`/defesas/${dados.defesa_id}/avaliacao`, {
+        metodo: "PUT",
+        corpo: { criterios: corpo, parecer },
+      });
+      setGravado(enviado);
+      aoAtualizar({ ...dados, minha_avaliacao: minha });
+      setAutomatico({ tipo: "salvo", hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) });
+    } catch {
+      setAutomatico({ tipo: "falhou" });
+    }
+  });
+  useEffect(() => {
+    if (!podeAutosalvar) return;
+    const prazo = setTimeout(autosalvar, AUTOSALVAR_MS);
+    return () => clearTimeout(prazo);
+  }, [podeAutosalvar, valores, parecer]);
+
   async function gravar(tipo: "rascunho" | "envio") {
     const corpo = lancados();
     if (!corpo) return;
     setSalvando(tipo);
     setAviso(null);
     try {
+      const enviado = { valores, parecer };
       const minha = await api<MinhaAvaliacao>(
         `/defesas/${dados.defesa_id}/avaliacao${tipo === "envio" ? "/envio" : ""}`,
         { metodo: tipo === "envio" ? "POST" : "PUT", corpo: { criterios: corpo, parecer } },
       );
+      setGravado(enviado);
+      setAutomatico(null);
       const enviadas = dados.envios.enviadas + (minha.status === "ENVIADA" ? 1 : 0);
       aoAtualizar({ ...dados, minha_avaliacao: minha, envios: { ...dados.envios, enviadas } });
       if (minha.status === "ENVIADA") aoEnviar?.();
@@ -238,6 +277,7 @@ function Formulario({
         </Aviso>
       )}
 
+      {janelaSair}
       <Passos criterios={criterios} completo={completo} problemas={problemas} passo={passo} irPara={setPasso} />
 
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
@@ -293,7 +333,16 @@ function Formulario({
             </Botao>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="status" className="text-sm text-suave">
+            {automatico?.tipo === "salvando"
+              ? "Salvando rascunho…"
+              : automatico?.tipo === "salvo"
+                ? `Rascunho salvo automaticamente às ${automatico.hora}`
+                : automatico?.tipo === "falhou"
+                  ? "Não foi possível salvar o rascunho automaticamente."
+                  : ""}
+          </span>
           <Botao variante="texto" carregando={salvando === "rascunho"} disabled={!!salvando} onClick={() => gravar("rascunho")}>
             Salvar rascunho
           </Botao>

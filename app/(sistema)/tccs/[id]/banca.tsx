@@ -13,6 +13,7 @@ import { DataPorExtenso } from "@/components/data-por-extenso";
 import { Campo, Entrada, ESTILO_ENTRADA, Selecao } from "@/components/campo";
 import { Modal } from "@/components/modal";
 import { DivulgacaoNaAgenda } from "./divulgacao";
+import { mudou, useAvisoAoSair } from "@/components/aviso-ao-sair";
 import { api, ErroApi } from "@/lib/api";
 import {
   dataCurta,
@@ -105,6 +106,9 @@ function MontarBanca({ banca, aoConfirmar }: { banca: Banca; aoConfirmar: () => 
   const [editando, setEditando] = useState<Chave | null>(null);
   const [desfazer, setDesfazer] = useState<{ chave: Chave; vaga: Vaga } | null>(null);
   const [agendando, setAgendando] = useState(false);
+  // IHC-15: membros escolhidos e ainda não confirmados se perdem ao sair da tela
+  const [vagasIniciais] = useState(vagas);
+  const janelaSair = useAvisoAoSair(mudou(vagas, vagasIniciais));
 
   // Na ordem fixa das vagas (não na de preenchimento): é a ordem em que a banca é gravada e exibida.
   const entradas = (exceto?: Chave) =>
@@ -123,6 +127,7 @@ function MontarBanca({ banca, aoConfirmar }: { banca: Banca; aoConfirmar: () => 
 
   return (
     <div className="flex flex-col gap-4">
+      {janelaSair}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-medium">{preenchidas} de 3 membros obrigatórios</span>
         {completa && <Selo cor="verde">Banca completa</Selo>}
@@ -451,6 +456,9 @@ function FormularioAgendamento({
       : { data: "", inicio: "", fim: "", formato: "REMOTO" as FormatoDefesa, local_id: "", link: "" },
   );
   const [motivo, setMotivo] = useState("");
+  // IHC-15: data, horário, local e motivo preenchidos e ainda não confirmados se perdem ao sair da tela
+  const [dadosIniciais] = useState(dados);
+  const janelaSair = useAvisoAoSair(mudou(dados, dadosIniciais) || motivo.trim() !== "");
   const [erros, setErros] = useState<Record<string, string>>({});
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [geral, setGeral] = useState("");
@@ -542,6 +550,7 @@ function FormularioAgendamento({
 
   return (
     <form onSubmit={conferir} className="flex flex-col gap-3 rounded-lg border border-borda p-4" noValidate>
+      {janelaSair}
       <h3 className="font-semibold">{remarcar ? "Remarcar defesa" : "Quando e onde será a defesa?"}</h3>
       <p className="text-[13px] text-suave">
         Duração prevista: {banca.etapa === "TCC1" ? "15" : "20"} minutos no total (pode ser maior, RN22).

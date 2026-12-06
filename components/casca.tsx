@@ -10,6 +10,7 @@ import { useSessao } from "@/lib/sessao";
 import { NOME_PERFIL, urlFoto, type Perfil } from "@/lib/tipos";
 import { Avatar } from "./avatar";
 import { Icone, type NomeIcone } from "./icone";
+import { FocoNoPrimeiroErro } from "./foco-no-erro";
 import { Marca } from "./marca";
 
 type Item = { href: string; rotulo: string; icone: NomeIcone; perfis?: Perfil[]; exceto?: Perfil[]; externo?: boolean };
@@ -140,6 +141,7 @@ export function Casca({ children }: { children: React.ReactNode }) {
 
       <main className="lg:pl-64">
         <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</div>
+        <FocoNoPrimeiroErro />
       </main>
     </div>
   );

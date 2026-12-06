@@ -1,3 +1,4 @@
+import { FocoNoPrimeiroErro } from "@/components/foco-no-erro";
 import { Marca } from "@/components/marca";
 
 const CURSOS = ["Engenharia de Computação", "Licenciatura em Computação", "Sistemas de Informação"];
@@ -39,6 +40,7 @@ export default function LayoutPublico({ children }: { children: React.ReactNode 
           <Marca />
         </div>
         <div className="w-full max-w-sm">{children}</div>
+        <FocoNoPrimeiroErro />
       </main>
     </div>
   );
