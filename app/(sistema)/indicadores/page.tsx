@@ -546,7 +546,45 @@ function Bancas({ dados }: { dados: IndicadorBancas }) {
       <p className="mb-3 text-[13px] text-suave">
         Só bancas de defesas realizadas e docentes da UEA. O suplente conta apenas quando é convocado.
       </p>
-      <div className="overflow-x-auto">
+      {/* IHC-10 (WCAG 1.4.10): no celular cada professor vira um cartão; a tabela, com uma coluna por papel, só cabe
+          a partir de 640 px */}
+      <ul className="flex flex-col gap-2 sm:hidden">
+        {dados.professores.map((linha) => (
+          <li key={linha.professor.id} className="rounded-lg border border-borda p-3 text-sm">
+            <p className="font-medium break-words">{linha.professor.nome}</p>
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+              {PAPEIS.map(([p, rotulo]) => (
+                <div key={p} className="flex justify-between gap-2">
+                  <dt className="text-suave">{rotulo}</dt>
+                  <dd className="tabular-nums">{linha.total[p]}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-2 font-medium">
+                <dt>Total</dt>
+                <dd className="tabular-nums">{total(linha.total)}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+        {dados.professores.length > 1 && (
+          <li className="rounded-lg bg-fundo p-3 text-sm">
+            <p className="font-medium">Total de todos os professores</p>
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+              {PAPEIS.map(([p, rotulo]) => (
+                <div key={p} className="flex justify-between gap-2">
+                  <dt className="text-suave">{rotulo}</dt>
+                  <dd className="tabular-nums">{dados.total[p]}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-2 font-medium">
+                <dt>Total</dt>
+                <dd className="tabular-nums">{total(dados.total)}</dd>
+              </div>
+            </dl>
+          </li>
+        )}
+      </ul>
+      <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-borda text-left text-[13px] text-suave">
@@ -613,7 +651,8 @@ function Barra({ n, total }: { n: number; total: number }) {
   return (
     <span className="flex items-center gap-2">
       <span className="w-6 text-right tabular-nums">{n}</span>
-      <span aria-hidden="true" className="h-2 w-20 overflow-hidden rounded-full bg-fundo sm:w-28">
+      {/* IHC-10: barra mais curta no celular para a tabela de duas etapas caber em 360 px */}
+      <span aria-hidden="true" className="h-2 w-12 overflow-hidden rounded-full bg-fundo sm:w-28">
         <span className="block h-full rounded-full bg-azul" style={{ width: `${total ? (n / total) * 100 : 0}%` }} />
       </span>
     </span>
