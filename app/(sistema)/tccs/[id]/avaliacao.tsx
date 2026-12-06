@@ -563,9 +563,53 @@ type Linha = {
 
 function TabelaNotas({ linhas, total }: { linhas: Linha[]; total: number | null }) {
   const ROTULO: Record<Conceito, string> = { EXEMPLAR: "Exemplar", COMPETENTE: "Competente", NECESSITA: "Necessita de Trabalho" };
+  const conceito = (l: Linha) =>
+    l.conceito ? <Selo cor={COR_CONCEITO[l.conceito]}>{ROTULO[l.conceito]}</Selo> : <span className="text-ambar">Pendente</span>;
+  const nome = (l: Linha) =>
+    l.irPara ? (
+      <button type="button" onClick={l.irPara} className="text-left text-azul-forte hover:underline">
+        {l.criterio.nome}
+      </button>
+    ) : (
+      l.criterio.nome
+    );
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className="sm:overflow-x-auto">
+      {/* IHC-10 (WCAG 1.4.10): no celular cada critério vira um cartão; a tabela de cinco colunas só cabe a partir de
+          640 px */}
+      <ul className="flex flex-col gap-2 sm:hidden">
+        {linhas.map((l) => (
+          <li
+            key={l.criterio.id}
+            className={`rounded-lg border p-3 text-sm ${l.problema ? "border-vermelho/25 bg-vermelho-claro" : "border-borda"}`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <span className="min-w-0 font-medium break-words">{nome(l)}</span>
+              {conceito(l)}
+            </div>
+            <span className="block text-suave">{l.problema ?? l.criterio.parte}</span>
+            <dl className="mt-2 grid grid-cols-3 gap-2">
+              <div>
+                <dt className="text-suave">Peso</dt>
+                <dd className="tabular-nums">{br(l.criterio.peso)}</dd>
+              </div>
+              <div>
+                <dt className="text-suave">Nota</dt>
+                <dd className="tabular-nums">{l.nota !== undefined ? br(l.nota) : "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-suave">Ponderada</dt>
+                <dd className="tabular-nums">{l.ponderada !== undefined ? br(l.ponderada, 2) : "—"}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+        <li className="flex items-baseline justify-between px-1 pt-1 font-semibold">
+          <span>Nota total</span>
+          <span className="text-lg">{total !== null ? br(total) : "—"}</span>
+        </li>
+      </ul>
+      <table className="hidden w-full text-sm sm:table">
         <thead>
           <tr className="border-b border-borda text-left text-suave">
             <th className="py-2 pr-3 font-medium">Critério</th>
