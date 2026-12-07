@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { ApenasCoordenacao } from "@/components/acesso-negado";
 import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
 import { Entrada, Selecao } from "@/components/campo";
@@ -83,7 +84,7 @@ export default function PaginaUsuarios() {
   }, [coordenador, aba, busca, curso, cargo, versao]);
 
   if (!coordenador) {
-    return <Aviso tipo="alerta">Esta tela é exclusiva da coordenação.</Aviso>;
+    return <ApenasCoordenacao />;
   }
 
   const recarregar = () => setVersao((v) => v + 1);
