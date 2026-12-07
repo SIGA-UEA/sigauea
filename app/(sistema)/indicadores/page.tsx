@@ -171,7 +171,7 @@ export default function PaginaIndicadores() {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold tracking-widest text-suave uppercase">Gestão</p>
+          <p className="text-xs font-semibold tracking-widest text-suave uppercase">Acompanhamento</p>
           <h1 className="text-2xl font-semibold">Indicadores</h1>
           <p className="mt-1 text-sm text-suave">
             Acompanhe os TCCs dentro do seu escopo. Os indicadores não mostram nomes de alunos.
