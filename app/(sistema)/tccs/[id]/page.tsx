@@ -14,6 +14,8 @@
 // cada perfil vê as mesmas seções de antes (RN07; RBN01.12 CA-02 e RBN01.13), e a pessoa externa não vê as abas
 // sem conteúdo para ela. Todas as seções continuam montadas (só as das outras abas ficam ocultas), para que os
 // avisos entre elas (avaliação enviada, resultado confirmado) sigam funcionando como antes.
+// IHC-22: acima das abas, a faixa "Etapa · Próximo passo · Responsável" diz o que falta e de quem, com um botão
+// para a aba do passo (ver proximo-passo.tsx).
 
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -31,6 +33,7 @@ import { SecaoCorrecoes } from "./correcoes";
 import { SecaoDocumentos } from "./documentos";
 import { SecaoOrientacao } from "./orientacao";
 import { SecaoPresenca } from "./presenca";
+import { FaixaProximoPasso } from "./proximo-passo";
 import { SecaoResultado, SeloResultadoDefesa } from "./resultado";
 import { SecaoVersoes } from "./versoes";
 import { dataHora, NOME_SITUACAO_EDITORIAL, NOME_SITUACAO_TCC, type Banca, type SituacaoTcc, type Tcc } from "@/lib/tipos";
@@ -84,6 +87,8 @@ function ConteudoTcc() {
   // A aba padrão depende de haver defesa, então espera a banca responder antes de escolher.
   const [bancaPronta, setBancaPronta] = useState(false);
   const [daBanca, setDaBanca] = useState(false);
+  // A banca inteira (com a defesa) também alimenta a faixa do próximo passo (IHC-22).
+  const [banca, setBanca] = useState<Banca | null>(null);
   // Muda a cada avaliação enviada: a consolidação recarrega sem precisar abrir a página de novo.
   const [envios, setEnvios] = useState(0);
   // Muda quando o orientador confirma ou retifica o resultado: o selo da capa e a ata se atualizam.
@@ -100,6 +105,7 @@ function ConteudoTcc() {
     if (externo) return;
     api<Banca>(`/tccs/${id}/banca`)
       .then((b) => {
+        setBanca(b);
         setDefesaId(b.defesa?.id ?? null);
         setDaBanca(b.defesa?.membros.some((m) => m.pessoa.id === usuario.id) ?? false);
       })
@@ -187,6 +193,10 @@ function ConteudoTcc() {
         </span>
       </header>
 
+      {!externo && (
+        <FaixaProximoPasso tcc={tcc} banca={banca} recarga={versaoResultado} irPara={trocarAba} />
+      )}
+
       {tem("aluno") && rascunho && (
         <Aviso tipo="info">
           O cadastro ainda é um rascunho.{" "}
@@ -213,7 +223,7 @@ function ConteudoTcc() {
       )}
       {tcc.situacao === "APROVADO" && (
         <Aviso tipo="sucesso">
-          <p className="font-semibold">Cadastro aprovado. O orientador vai compor a banca e agendar a defesa.</p>
+          <p className="font-semibold">Cadastro aprovado.</p>
           {ultima?.parecer && <p className="mt-1 whitespace-pre-wrap">Parecer da Coordenação: {ultima.parecer}</p>}
           <p className="mt-1">A aprovação do cadastro não aprova a defesa nem o artigo.</p>
         </Aviso>
