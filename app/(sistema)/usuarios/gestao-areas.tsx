@@ -11,6 +11,7 @@ import { Icone } from "@/components/icone";
 import { Modal } from "@/components/modal";
 import { api, ErroApi } from "@/lib/api";
 import type { AreaUso } from "@/lib/tipos";
+import { EsqueletoLista } from "@/components/esqueleto";
 
 export function GestaoAreas() {
   const [areas, setAreas] = useState<AreaUso[] | null>(null);
@@ -60,9 +61,7 @@ export function GestaoAreas() {
 
       <section className="overflow-hidden rounded-xl border border-borda bg-superficie">
         {!areas ? (
-          <p role="status" className="p-6 text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoLista />
         ) : areas.length === 0 ? (
           <p className="p-6 text-sm text-suave">Nenhuma área cadastrada ainda.</p>
         ) : (

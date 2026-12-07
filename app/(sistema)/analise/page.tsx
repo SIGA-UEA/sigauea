@@ -29,6 +29,7 @@ import {
   type Periodo,
   type ResultadoAnalise,
 } from "@/lib/tipos";
+import { EsqueletoCartoes, EsqueletoPagina } from "@/components/esqueleto";
 
 type Aba = "fila" | "analisados";
 type Filtros = { curso: string; periodo: string; situacao: string };
@@ -276,9 +277,7 @@ function Fila({
 }) {
   if (!fila)
     return (
-      <p role="status" className="text-sm text-suave">
-        Carregando…
-      </p>
+      <EsqueletoCartoes />
     );
   if (fila.length === 0 && selecionado === null)
     return (
@@ -393,9 +392,7 @@ function Detalhe({
   if (erro) return <Aviso tipo="erro">{erro}</Aviso>;
   if (!cadastro)
     return (
-      <p role="status" className="text-sm text-suave">
-        Carregando…
-      </p>
+      <EsqueletoPagina abas={false} />
     );
 
   const { tcc, documento, decisao } = cadastro;
@@ -597,9 +594,7 @@ function JaAnalisados({
 }) {
   if (!lista)
     return (
-      <p role="status" className="text-sm text-suave">
-        Carregando…
-      </p>
+      <EsqueletoCartoes />
     );
   if (lista.length === 0)
     return (

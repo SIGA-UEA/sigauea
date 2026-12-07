@@ -14,6 +14,7 @@ import { corDoCurso } from "@/components/turma";
 import { api, baixarPdf, ErroApi } from "@/lib/api";
 import { useSessao } from "@/lib/sessao";
 import { NOME_FORMATO, type Apresentacao, type Curso } from "@/lib/tipos";
+import { EsqueletoCartoes } from "@/components/esqueleto";
 
 // Período como no protótipo da TEL17 (DS-FL05-A), mais "Escolher datas" para o período de datas da ficha (RBN14.02)
 type Periodo = "proximos" | "semana" | "todas" | "datas";
@@ -220,9 +221,7 @@ export default function PaginaAgenda() {
 
       {erroData ? null : !lista ? (
         !erro && (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoCartoes />
         )
       ) : lista.length === 0 ? (
         <div className="rounded-xl border border-borda bg-superficie p-6 text-sm">

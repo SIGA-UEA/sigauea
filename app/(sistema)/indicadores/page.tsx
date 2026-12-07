@@ -31,6 +31,7 @@ import {
   type PorEtapa,
   type SituacaoTcc,
 } from "@/lib/tipos";
+import { EsqueletoCartoes, EsqueletoPagina } from "@/components/esqueleto";
 
 type Filtros = {
   periodo: string;
@@ -194,9 +195,7 @@ export default function PaginaIndicadores() {
       {erro && !escopo ? (
         <Aviso tipo="erro">{erro}</Aviso>
       ) : !escopo || !filtros ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoPagina />
       ) : (
         <>
           <div role="tablist" aria-label="Indicador" className="flex gap-1 overflow-x-auto border-b border-borda">
@@ -220,9 +219,7 @@ export default function PaginaIndicadores() {
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
           <div role="tabpanel" aria-live="polite" aria-busy={!dados}>
             {!dados ? (
-              <p role="status" className="text-sm text-suave">
-                Carregando…
-              </p>
+              <EsqueletoCartoes quantos={2} />
             ) : dados.corpo.sem_dados && dados.aba !== "desistencias" ? (
               <SemDados aba={dados.aba} limpar={limpar} />
             ) : dados.aba === "situacao" ? (

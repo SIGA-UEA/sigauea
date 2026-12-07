@@ -26,6 +26,7 @@ import {
   type ResultadoDefesa,
   type ValorResultado,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 const NOME_PAPEL: Record<PapelAvaliador, string> = {
   ORIENTADOR: "Orientador(a)",
@@ -122,9 +123,7 @@ export function SecaoResultado({
       {erro ? (
         <Aviso tipo="erro">{erro}</Aviso>
       ) : !dados ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoBloco />
       ) : resultado ? (
         <Confirmado defesaId={defesaId} r={resultado} aoGravar={gravado} podeRetificar={orientador} />
       ) : !orientador ? (

@@ -27,6 +27,7 @@ import {
   type InstrumentoAvaliacao,
   type SomaIncorreta,
 } from "@/lib/tipos";
+import { EsqueletoCartoes } from "@/components/esqueleto";
 
 // Critério em edição: "chave" só existe na tela, para o React acompanhar cada linha.
 type Rascunho = CriterioEntrada & { chave: string };
@@ -123,9 +124,7 @@ export default function PaginaInstrumento() {
 
       {!dados ? (
         !erroCarga && (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoCartoes quantos={2} />
         )
       ) : editando ? (
         <Edicao

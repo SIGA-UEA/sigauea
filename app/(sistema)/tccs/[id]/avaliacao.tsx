@@ -24,6 +24,7 @@ import {
   type FaixaConceito,
   type MinhaAvaliacao,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 const PARECER_MINIMO = 20;
 const COR_CONCEITO = { EXEMPLAR: "verde", COMPETENTE: "azul", NECESSITA: "ambar" } as const;
@@ -85,9 +86,7 @@ export function SecaoAvaliacao({ defesaId, aoEnviar }: { defesaId: number; aoEnv
       {erro ? (
         <Aviso tipo="erro">{erro}</Aviso>
       ) : !dados ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoBloco linhas={4} />
       ) : dados.minha_avaliacao?.status === "ENVIADA" ? (
         <Enviada dados={dados} minha={dados.minha_avaliacao} />
       ) : (

@@ -34,6 +34,7 @@ import { SecaoPresenca } from "./presenca";
 import { SecaoResultado, SeloResultadoDefesa } from "./resultado";
 import { SecaoVersoes } from "./versoes";
 import { dataHora, NOME_SITUACAO_EDITORIAL, NOME_SITUACAO_TCC, type Banca, type SituacaoTcc, type Tcc } from "@/lib/tipos";
+import { EsqueletoPagina } from "@/components/esqueleto";
 
 const ABAS = {
   resumo: "Resumo",
@@ -138,9 +139,7 @@ function ConteudoTcc() {
   if (erro) return <Aviso tipo="erro">{erro}</Aviso>;
   if (!tcc)
     return (
-      <p role="status" className="text-suave">
-        Carregando…
-      </p>
+      <EsqueletoPagina />
     );
 
   const rascunho = tcc.situacao === "RASCUNHO";

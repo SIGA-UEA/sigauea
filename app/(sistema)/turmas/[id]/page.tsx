@@ -23,6 +23,7 @@ import {
   type SituacaoMatricula,
   type Turma,
 } from "@/lib/tipos";
+import { EsqueletoPagina } from "@/components/esqueleto";
 
 const COR_MATRICULA: Record<SituacaoMatricula, "verde" | "cinza" | "vermelho"> = {
   MATRICULADO: "verde",
@@ -138,9 +139,7 @@ export default function PaginaTurma() {
     );
   if (!turma)
     return (
-      <p role="status" className="text-suave">
-        Carregando…
-      </p>
+      <EsqueletoPagina abas={false} />
     );
 
   const comTcc = turma.alunos.filter((m) => m.tcc).length;

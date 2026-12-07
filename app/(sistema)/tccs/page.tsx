@@ -23,6 +23,7 @@ import {
   type SituacaoTcc,
   type Tcc,
 } from "@/lib/tipos";
+import { EsqueletoLista } from "@/components/esqueleto";
 
 type Ordem = "recentes" | "titulo" | "situacao";
 
@@ -204,9 +205,7 @@ export default function PaginaTccs() {
 
       <section className="overflow-hidden rounded-xl border border-borda bg-superficie">
         {!lista ? (
-          <p role="status" className="p-6 text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoLista linhas={5} />
         ) : lista.length === 0 ? (
           <p className="p-6 text-sm text-suave">
             {aluno

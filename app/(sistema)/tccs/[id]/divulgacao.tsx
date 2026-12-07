@@ -10,6 +10,7 @@ import { Icone } from "@/components/icone";
 import { Modal } from "@/components/modal";
 import { api, ErroApi } from "@/lib/api";
 import { dataCurta, NOME_FORMATO, type Divulgacao } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 const hora = (t: string) => t.slice(0, 5);
 
@@ -70,9 +71,7 @@ export function DivulgacaoNaAgenda({
 
       {!dados ? (
         !erro && (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoBloco />
         )
       ) : dados.situacao === "CANCELADA" ? (
         <Aviso tipo="info">Esta defesa foi cancelada.</Aviso>

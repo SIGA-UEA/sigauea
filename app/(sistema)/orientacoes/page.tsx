@@ -13,6 +13,7 @@ import { Modal } from "@/components/modal";
 import { SeloOrientacao, SeloSituacao } from "@/components/situacao-tcc";
 import { api, ErroApi } from "@/lib/api";
 import { dataHora, type Solicitacao } from "@/lib/tipos";
+import { EsqueletoCartoes } from "@/components/esqueleto";
 
 type Aba = "PENDENTE" | "respondidas";
 
@@ -100,9 +101,7 @@ export default function PaginaOrientacoes() {
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
 
       {!lista ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoCartoes />
       ) : lista.length === 0 ? (
         <p className="rounded-xl border border-borda bg-superficie p-6 text-sm text-suave">
           {aba === "PENDENTE" ? "Nenhum pedido aguardando a sua resposta." : "Nenhum pedido respondido ainda."}

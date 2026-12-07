@@ -32,6 +32,7 @@ import {
   type PessoaBanca,
   type SituacaoConvite,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 // Vagas da banca (RN12): orientador obrigatório, 2 avaliadores, coorientador e suplente opcionais.
 type Chave = "ORIENTADOR" | "COORIENTADOR" | "AVALIADOR1" | "AVALIADOR2" | "SUPLENTE";
@@ -61,9 +62,7 @@ export function SecaoBanca({ tccId }: { tccId: string }) {
       {erro ? (
         <Aviso tipo="erro">{erro}</Aviso>
       ) : !banca ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoBloco linhas={4} />
       ) : !banca.liberada ? (
         <Aviso tipo="info">Etapa ainda não liberada: o cadastro do TCC precisa estar aprovado.</Aviso>
       ) : banca.defesa ? (

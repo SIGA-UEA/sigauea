@@ -14,6 +14,7 @@ import { Campo, ESTILO_ENTRADA } from "@/components/campo";
 import { Icone } from "@/components/icone";
 import { api, ErroApi } from "@/lib/api";
 import { dataHora, destinoDaProposta, type PropostaDetalhe } from "@/lib/tipos";
+import { EsqueletoPagina } from "@/components/esqueleto";
 
 export default function PaginaProposta() {
   const { id } = useParams<{ id: string }>();
@@ -33,9 +34,7 @@ export default function PaginaProposta() {
       {erro ? (
         <Aviso tipo="erro">{erro}</Aviso>
       ) : !p ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoPagina abas={false} />
       ) : (
         <>
           <header>
