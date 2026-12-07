@@ -119,12 +119,12 @@ function InicioInterno() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="relative overflow-hidden rounded-2xl bg-azul px-6 py-8 text-white sm:px-8 sm:py-10">
+      <section className="relative overflow-hidden rounded-2xl bg-azul-forte px-6 py-8 text-white sm:px-8 sm:py-10">
         <span aria-hidden="true" className="absolute -top-20 -right-10 size-64 rounded-full bg-white/10" />
         <span aria-hidden="true" className="absolute right-40 -bottom-16 size-40 rounded-full bg-white/10" />
         <div className="relative">
           <h1 className="text-2xl font-semibold sm:text-3xl">Olá, {usuario.nome.split(" ")[0]}</h1>
-          <p className="mt-1.5 text-white/85">
+          <p className="mt-1.5 text-white">
             {usuario.perfis.map((p) => NOME_PERFIL[p]).join(" · ")}
             {usuario.curso && ` · ${usuario.curso.nome}`}
           </p>
@@ -167,12 +167,12 @@ function InicioExterno() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="relative overflow-hidden rounded-2xl bg-azul px-6 py-8 text-white sm:px-8 sm:py-10">
+      <section className="relative overflow-hidden rounded-2xl bg-azul-forte px-6 py-8 text-white sm:px-8 sm:py-10">
         <span aria-hidden="true" className="absolute -top-20 -right-10 size-64 rounded-full bg-white/10" />
         <span aria-hidden="true" className="absolute right-40 -bottom-16 size-40 rounded-full bg-white/10" />
         <div className="relative">
           <h1 className="text-2xl font-semibold sm:text-3xl">Olá, {usuario.nome.split(" ")[0]}</h1>
-          <p className="mt-1.5 text-white/85">Acesso limitado aos trabalhos para os quais você foi convidado(a).</p>
+          <p className="mt-1.5 text-white">Acesso limitado aos trabalhos para os quais você foi convidado(a).</p>
         </div>
       </section>
 
