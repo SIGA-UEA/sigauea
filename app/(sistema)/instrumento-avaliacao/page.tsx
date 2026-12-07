@@ -10,6 +10,7 @@
 // dos conceitos são fixos.
 
 import { useCallback, useEffect, useState } from "react";
+import { ApenasCoordenacao } from "@/components/acesso-negado";
 import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
 import { Campo, Entrada } from "@/components/campo";
@@ -92,7 +93,7 @@ export default function PaginaInstrumento() {
   }, [coordenador, carregar]);
 
   if (!coordenador) {
-    return <Aviso tipo="alerta">Esta tela é exclusiva da coordenação.</Aviso>;
+    return <ApenasCoordenacao />;
   }
 
   return (

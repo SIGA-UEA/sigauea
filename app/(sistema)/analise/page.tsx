@@ -10,6 +10,7 @@
 // Os filtros de período e de situação (RBN04.01 CA-02 e CA-03) vão nos mesmos GET.
 
 import { useCallback, useEffect, useState } from "react";
+import { ApenasCoordenacao } from "@/components/acesso-negado";
 import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
 import { Campo, ESTILO_ENTRADA, Selecao } from "@/components/campo";
@@ -123,7 +124,7 @@ export default function PaginaAnalise() {
   }, [coordenador, carregar, filtros]);
 
   if (!coordenador) {
-    return <Aviso tipo="alerta">Esta tela é exclusiva da coordenação.</Aviso>;
+    return <ApenasCoordenacao />;
   }
 
   const filtrando = Boolean(filtros.curso || filtros.periodo || (aba === "analisados" && filtros.situacao));
