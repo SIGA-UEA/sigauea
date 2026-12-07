@@ -85,6 +85,7 @@ from app.services.turmas import pessoa
 from app.services.usuarios import buscar_por_email
 
 APROVADO = "APROVADO"
+CONCLUIDO = "CONCLUIDO"  # RAN11: versão final aceita
 CURSO_PROFESSOR_AGENDA = "SI"  # RN14: em SI quem agenda é o professor da disciplina
 ALTERAVEIS = (CONFIRMADA, REMARCADA)  # CA-06: a banca pode mudar antes da defesa acontecer
 FUSO_MANAUS = timedelta(hours=-4)  # America/Manaus não tem horário de verão (mesma regra da SCRUM-68)
@@ -213,20 +214,21 @@ def consultar(db: Session, usuario: Usuario, tcc_id: int) -> BancaOut:
     cancelada = None if defesa else db.scalar(  # RBN09.08: a última cancelada, para o aviso na tela
         select(Defesa).where(Defesa.tcc_id == tcc.id, Defesa.situacao == CANCELADA).order_by(Defesa.id.desc()).limit(1)
     )
-    liberada = tcc.situacao == APROVADO
+    # INC-04: depois da conclusão (RAN11) a banca e a defesa realizadas continuam à vista, só para consulta.
+    liberada = tcc.situacao in (APROVADO, CONCLUIDO)
     orientador = _orientacao_aceita(tcc, PAPEL_ORIENTADOR)
     coorientador = _orientacao_aceita(tcc, PAPEL_COORIENTADOR)
     return BancaOut(
         tcc_id=tcc.id,
         etapa=tcc.etapa,
         liberada=liberada,
-        pode_editar=liberada and pode_agendar(usuario, tcc),
+        pode_editar=tcc.situacao == APROVADO and pode_agendar(usuario, tcc),
         orientador=pessoa(orientador.professor) if orientador else None,
         coorientador=pessoa(coorientador.professor) if coorientador else None,
         docentes=[pessoa(u) for u in _avaliadores_elegiveis(db, tcc)],
         locais=[_local_out(l) for l in db.scalars(select(LocalDefesa).order_by(LocalDefesa.nome))],
         defesa=defesa_out(db, defesa) if defesa else None,
-        pode_convocar=pode_convocar(usuario, tcc),
+        pode_convocar=tcc.situacao == APROVADO and pode_convocar(usuario, tcc),
         cancelada=defesa_out(db, cancelada) if cancelada else None,
     )
 
