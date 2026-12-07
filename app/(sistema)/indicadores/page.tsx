@@ -640,7 +640,7 @@ function Bancas({ dados }: { dados: IndicadorBancas }) {
 function Destaque({ rotulo, valor }: { rotulo: string; valor: number }) {
   return (
     <li className="rounded-xl border border-borda bg-superficie p-4">
-      <p className="text-[13px] text-suave">{rotulo}</p>
+      <p className="text-sm text-suave">{rotulo}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{valor}</p>
     </li>
   );
@@ -663,6 +663,7 @@ function Tabela({ rotulo, linhas, maximo }: { rotulo: string; linhas: [string, P
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
+        <caption className="sr-only">Quantidade por {rotulo.toLowerCase()}, nas etapas TCC1 e TCC2</caption>
         <thead>
           <tr className="border-b border-borda text-left text-[13px] text-suave">
             <th scope="col" className="py-2 pr-3 font-medium">
@@ -710,6 +711,7 @@ function TabelaSimples({
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
+        <caption className="sr-only">{coluna} por {rotulo.toLowerCase()}</caption>
         <thead>
           <tr className="border-b border-borda text-left text-[13px] text-suave">
             <th scope="col" className="py-2 pr-3 font-medium">
