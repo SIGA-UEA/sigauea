@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Aviso, Selo } from "@/components/aviso";
-import { Botao } from "@/components/botao";
+import { ALVO_PEQUENO, Botao } from "@/components/botao";
 import { api, ErroApi } from "@/lib/api";
 import {
   dataHora,
@@ -108,7 +108,7 @@ export function SecaoDocumentos({ defesaId, recarga = 0 }: { defesaId: number; r
               <h3 className="mb-2 font-semibold">Seu certificado de participação</h3>
               <a
                 href={arquivo(dados.meus_certificados[0].id)}
-                className="inline-flex h-8 items-center rounded-full border border-borda px-3 text-sm font-medium text-azul-forte hover:bg-azul-claro"
+                className={`inline-flex items-center rounded-full border border-borda text-sm font-medium text-azul-forte hover:bg-azul-claro ${ALVO_PEQUENO}`}
               >
                 Baixar certificado
               </a>
@@ -232,7 +232,7 @@ function Versoes({ versoes }: { versoes: VersaoDocumento[] }) {
           </span>
           <a
             href={arquivo(v.id)}
-            className="inline-flex h-8 items-center rounded-full px-3 text-sm font-medium text-azul-forte hover:bg-azul-claro"
+            className={`inline-flex items-center rounded-full text-sm font-medium text-azul-forte hover:bg-azul-claro ${ALVO_PEQUENO}`}
           >
             Baixar PDF<span className="sr-only"> da versão {v.versao}</span>
           </a>
@@ -346,7 +346,7 @@ function Certificados({
                   )}
                   <a
                     href={arquivo(l.certificado_id)}
-                    className="inline-flex h-8 items-center rounded-full px-3 text-sm font-medium text-azul-forte hover:bg-azul-claro"
+                    className={`inline-flex items-center rounded-full text-sm font-medium text-azul-forte hover:bg-azul-claro ${ALVO_PEQUENO}`}
                   >
                     Baixar<span className="sr-only"> o certificado de {l.pessoa.nome}</span>
                   </a>

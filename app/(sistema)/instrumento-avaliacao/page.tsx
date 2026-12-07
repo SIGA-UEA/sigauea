@@ -425,7 +425,7 @@ function Edicao({
                 <li key={k.chave} className="flex flex-col gap-3 rounded-lg border border-borda p-3 sm:p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-suave">Critério {i + 1}</span>
-                    <div className="flex gap-1">
+                    <div className="flex gap-2">
                       <Botao
                         variante="texto"
                         pequeno

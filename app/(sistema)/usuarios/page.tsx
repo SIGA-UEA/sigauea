@@ -261,7 +261,7 @@ export default function PaginaUsuarios() {
                     </div>
 
                     {/* Não existe "excluir": o cadastro só pode ser inativado (HU01.08 R6). */}
-                    <div className="ml-auto flex flex-wrap justify-end gap-1">
+                    <div className="ml-auto flex flex-wrap justify-end gap-2">
                       {u.situacao === "aguardando_ativacao" && (
                         <Botao
                           variante="texto"

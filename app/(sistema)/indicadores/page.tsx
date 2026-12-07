@@ -181,11 +181,12 @@ export default function PaginaIndicadores() {
           <Botao
             variante="contorno"
             onClick={gerarPdf}
-            disabled={gerando || !dados}
+            disabled={!dados}
+            carregando={gerando}
             title="Situação, produção científica, desistências e bancas, com os filtros escolhidos"
           >
-            <Icone nome="documento" className="size-4" />
-            {gerando ? "Gerando…" : "Gerar relatório em PDF"}
+            {!gerando && <Icone nome="documento" className="size-4" />}
+            Gerar relatório em PDF
           </Botao>
         )}
       </header>
