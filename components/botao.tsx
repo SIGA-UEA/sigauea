@@ -47,10 +47,11 @@ export function Botao({
   );
 }
 
-/** Indicador de progresso do botão (IHC-04). Decorativo: quem informa é o aria-busy do botão. */
+/** Indicador de progresso do botão (IHC-04). Decorativo: quem informa é o aria-busy do botão. Com "reduzir
+ * movimento" ligado, fica parado (motion-safe), como as barras do esqueleto. */
 function Girando() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 animate-spin" fill="none">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 motion-safe:animate-spin" fill="none">
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
       <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
     </svg>
