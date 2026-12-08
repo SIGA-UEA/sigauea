@@ -24,6 +24,7 @@ import {
   type TurmaCartao,
   type Usuario,
 } from "@/lib/tipos";
+import { EsqueletoCartoes } from "@/components/esqueleto";
 
 type Erros = Record<string, string>;
 
@@ -53,9 +54,7 @@ function MinhasTurmas({ aluno }: { aluno: boolean }) {
       </header>
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {!lista ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoCartoes />
       ) : lista.length === 0 ? (
         <div className="rounded-xl border border-borda bg-superficie p-6 text-sm">
           <p className="font-medium">{aluno ? "Você ainda não está em uma turma" : "Você ainda não tem turma"}</p>
@@ -147,9 +146,7 @@ function GestaoTurmas() {
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
 
       {!turmas ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoCartoes />
       ) : turmas.length === 0 ? (
         <p className="rounded-xl border border-borda bg-superficie p-6 text-sm text-suave">
           {periodos.length ? "Nenhuma turma neste período." : "Cadastre o primeiro período letivo para criar turmas."}

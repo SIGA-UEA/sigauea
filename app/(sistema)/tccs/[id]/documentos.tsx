@@ -24,6 +24,7 @@ import {
   type SituacaoEnvio,
   type VersaoDocumento,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 const arquivo = (id: number) => `/api/v1/documentos/${id}/arquivo`;
 
@@ -72,9 +73,7 @@ export function SecaoDocumentos({ defesaId, recarga = 0 }: { defesaId: number; r
       {erro ? (
         <Aviso tipo="erro">{erro}</Aviso>
       ) : !dados ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoBloco />
       ) : (
         <div className="flex flex-col gap-6">
           <Documento

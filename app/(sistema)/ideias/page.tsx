@@ -22,6 +22,7 @@ import {
   type PropostaDetalhe,
   type PropostaResumo,
 } from "@/lib/tipos";
+import { EsqueletoBloco, EsqueletoCartoes } from "@/components/esqueleto";
 
 export default function PaginaIdeias() {
   const { tem } = useSessao();
@@ -76,9 +77,7 @@ export default function PaginaIdeias() {
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {!lista ? (
         !erro && (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoCartoes />
         )
       ) : lista.length === 0 ? (
         <div className="rounded-xl border border-borda bg-superficie p-6 text-sm">
@@ -191,9 +190,7 @@ function NovaProposta({
         falha ? (
           <Aviso tipo="erro">{falha}</Aviso>
         ) : (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoBloco linhas={4} />
         )
       ) : (
         <form onSubmit={enviar} noValidate className="flex flex-col gap-4">

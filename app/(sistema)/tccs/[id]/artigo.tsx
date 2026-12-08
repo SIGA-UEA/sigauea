@@ -18,6 +18,7 @@ import {
   type SituacaoEditorial,
   type TipoVeiculo,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 const NOME_TIPO: Record<TipoVeiculo, string> = { PERIODICO: "Revista / periódico", CONGRESSO: "Congresso" };
 const COR_SITUACAO: Record<SituacaoEditorial, "azul" | "ambar" | "verde" | "vermelho"> = {
@@ -133,9 +134,7 @@ export function SecaoArtigo({ tccId, aoMudar }: { tccId: string; aoMudar: () => 
 
       {!dados || !form ? (
         !erro && (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoBloco />
         )
       ) : (
         <div className="flex flex-col gap-5">

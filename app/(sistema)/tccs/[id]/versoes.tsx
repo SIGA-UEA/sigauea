@@ -14,6 +14,7 @@ import { Botao } from "@/components/botao";
 import { Campo, Selecao } from "@/components/campo";
 import { api, ErroApi } from "@/lib/api";
 import { dataHora } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 type Finalidade = "PRELIMINAR" | "BANCA" | "FINAL";
 
@@ -132,7 +133,7 @@ export function SecaoVersoes({ tccId }: { tccId: string }) {
       )}
 
       {dados === null ? (
-        <p className="text-sm text-suave">Carregando…</p>
+        <EsqueletoBloco linhas={2} />
       ) : dados.versoes.length === 0 ? (
         <p className="text-sm text-suave">
           {dados.somente_banca ? "Ainda não há versão disponível para a banca." : "Nenhum documento enviado ainda."}

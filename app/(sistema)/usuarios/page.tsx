@@ -25,6 +25,7 @@ import {
 } from "@/lib/tipos";
 import { FormularioUsuario } from "./formulario-usuario";
 import { GestaoAreas } from "./gestao-areas";
+import { EsqueletoLista } from "@/components/esqueleto";
 
 type Aba = "docente" | "aluno" | "area";
 
@@ -220,9 +221,7 @@ export default function PaginaUsuarios() {
 
           <section className="overflow-hidden rounded-xl border border-borda bg-superficie">
             {!visiveis ? (
-              <p role="status" className="p-6 text-sm text-suave">
-                Carregando…
-              </p>
+              <EsqueletoLista linhas={5} />
             ) : visiveis.length === 0 ? (
               <p className="p-6 text-sm text-suave">
                 {lista?.length || busca || curso || cargo

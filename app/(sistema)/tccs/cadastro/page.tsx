@@ -24,6 +24,7 @@ import {
   type SituacaoEditorial,
   type Tcc,
 } from "@/lib/tipos";
+import { EsqueletoPagina } from "@/components/esqueleto";
 
 const PASSOS = ["Trabalho", "Orientação", "Revisar e enviar"];
 const MAX_PALAVRAS_RESUMO = 500;
@@ -107,9 +108,7 @@ export default function PaginaCadastroTcc() {
   }
   if (!form) {
     return (
-      <p role="status" className="text-suave">
-        Carregando…
-      </p>
+      <EsqueletoPagina abas={false} />
     );
   }
 

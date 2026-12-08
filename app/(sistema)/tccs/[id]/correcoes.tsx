@@ -28,6 +28,7 @@ import {
   type Correcoes,
   type SituacaoCorrecao,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 const AREA_TEXTO =
   "w-full min-w-0 rounded-lg border bg-superficie px-3 py-2 text-[14px] leading-relaxed placeholder:text-suave";
@@ -108,9 +109,7 @@ export function SecaoCorrecoes({
         erro ? (
           <Aviso tipo="erro">{erro}</Aviso>
         ) : (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoBloco />
         )
       ) : (
         <div className="flex flex-col gap-5">
