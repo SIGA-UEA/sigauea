@@ -45,7 +45,23 @@ function defesaRealizada(d: Defesa) {
   return new Date(`${d.data}T${d.fim.slice(0, 5)}:00-04:00`).getTime() <= Date.now();
 }
 
-/** Etapa, próximo passo e responsável a partir do que a página já carregou. Função pura, para ficar fácil de ler. */
+// Quem avalia e registra correções, como em services/avaliacao.py::membros_que_avaliam (RN13, RN20, RBN10.05): o
+// orientador e os avaliadores titulares, com o suplente convocado no lugar de quem ele substitui. Coorientador e
+// suplente não convocado ficam de fora.
+function membrosQueAvaliam(d: Defesa) {
+  const substituidos = new Set(
+    d.membros.filter((m) => m.papel === "SUPLENTE" && m.convocado_em).map((m) => m.substitui_membro_id),
+  );
+  return d.membros.filter(
+    (m) =>
+      (m.papel === "SUPLENTE" && m.convocado_em) ||
+      ((m.papel === "AVALIADOR" || m.papel === "ORIENTADOR") && !substituidos.has(m.id)),
+  );
+}
+
+/** Etapa, próximo passo e responsável a partir do que a página já carregou. Função pura, para ficar fácil de ler.
+ *  A ordem das etapas de correções e versão final repete a de services/correcoes.py::pendencias (DS-FL07-C): se uma
+ *  regra mudar lá, esta função precisa acompanhar. */
 export function calcularPasso(tcc: Tcc, banca: Banca | null, correcoes: Correcoes | null): Passo {
   const aluno = { nome: `${tcc.aluno.nome} (aluno)`, ids: [tcc.aluno.id] };
   const orientador = tcc.orientador;
@@ -97,13 +113,13 @@ export function calcularPasso(tcc: Tcc, banca: Banca | null, correcoes: Correcoe
   if (!defesaRealizada(defesa)) {
     return { ...base, etapa: "Defesa agendada",
       proximo: `Apresentar a defesa em ${dataCurta(defesa.data)}, das ${hora(defesa.inicio)} às ${hora(defesa.fim)}`,
-      responsavel: `${tcc.aluno.nome} (aluno) e a banca`, ids: [tcc.aluno.id, ...defesa.membros.map((m) => m.pessoa.id)],
+      responsavel: `${tcc.aluno.nome} (aluno) e a banca`, ids: [tcc.aluno.id, ...membrosQueAvaliam(defesa).map((m) => m.pessoa.id)],
       destino: { rotulo: "Ver data e local", aba: "banca" } };
   }
 
   const resultado = correcoes?.resultado ?? null;
   if (!resultado) {
-    const avaliadores = defesa.membros.filter((m) => m.papel === "AVALIADOR" || m.papel === "ORIENTADOR");
+    const avaliadores = membrosQueAvaliam(defesa);
     return { ...base, etapa: "Avaliação da defesa", proximo: "Enviar as avaliações e confirmar o resultado",
       responsavel: `Banca e ${orientador.professor.nome} (orientador)`,
       ids: [orientador.professor.id, ...avaliadores.map((m) => m.pessoa.id)],
@@ -123,7 +139,7 @@ export function calcularPasso(tcc: Tcc, banca: Banca | null, correcoes: Correcoe
   if (resultado === "APROVADO_COM_CORRECOES") {
     if (c.correcoes.length === 0)
       return { ...base, etapa: "Correções", proximo: "Registrar as correções exigidas pela banca", responsavel: "Banca",
-        ids: defesa.membros.map((m) => m.pessoa.id), detalhe: prazo, destino: irCorrecoes };
+        ids: membrosQueAvaliam(defesa).map((m) => m.pessoa.id), detalhe: prazo, destino: irCorrecoes };
     const aCorrigir = c.correcoes.filter((x) => x.situacao === "PENDENTE" || x.situacao === "DEVOLVIDA").length;
     const aDecidir = c.correcoes.filter((x) => x.situacao === "ATENDIDA").length;
     if (aCorrigir > 0)
@@ -194,7 +210,7 @@ export function FaixaProximoPasso({
             {passo.etapa}
           </b>
           {comVoce && passo.proximo && (
-            <span className="rounded-full bg-ambar-claro px-2.5 py-0.5 text-[13px] font-semibold text-ambar ring-1 ring-ambar/30">
+            <span className="rounded-full bg-ambar-claro px-2.5 py-0.5 text-sm font-semibold text-ambar ring-1 ring-ambar/30">
               É com você
             </span>
           )}
