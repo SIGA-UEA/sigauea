@@ -14,6 +14,7 @@ import { corDoCurso } from "@/components/turma";
 import { api, baixarPdf, ErroApi } from "@/lib/api";
 import { useSessao } from "@/lib/sessao";
 import { NOME_FORMATO, type Apresentacao, type Curso } from "@/lib/tipos";
+import { EsqueletoCartoes } from "@/components/esqueleto";
 
 // Período como no protótipo da TEL17 (DS-FL05-A), mais "Escolher datas" para o período de datas da ficha (RBN14.02)
 type Periodo = "proximos" | "semana" | "todas" | "datas";
@@ -220,9 +221,7 @@ export default function PaginaAgenda() {
 
       {erroData ? null : !lista ? (
         !erro && (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoCartoes />
         )
       ) : lista.length === 0 ? (
         <div className="rounded-xl border border-borda bg-superficie p-6 text-sm">
@@ -250,7 +249,7 @@ export default function PaginaAgenda() {
                   <div className="flex w-16 shrink-0 flex-col items-center text-center">
                     <Icone nome="relogio" className="size-4 text-suave" />
                     <span className="mt-1 text-lg font-semibold">{hora(a.inicio)}</span>
-                    <span className="text-xs text-suave">até {hora(a.fim)}</span>
+                    <span className="text-sm text-suave">até {hora(a.fim)}</span>
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <h3 className="font-medium">{a.titulo}</h3>

@@ -10,10 +10,12 @@
 // dos conceitos são fixos.
 
 import { useCallback, useEffect, useState } from "react";
+import { ApenasCoordenacao } from "@/components/acesso-negado";
 import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
 import { Campo, Entrada } from "@/components/campo";
 import { Icone } from "@/components/icone";
+import { mudou, useAvisoAoSair } from "@/components/aviso-ao-sair";
 import { api, ErroApi } from "@/lib/api";
 import { useSessao } from "@/lib/sessao";
 import {
@@ -25,6 +27,7 @@ import {
   type InstrumentoAvaliacao,
   type SomaIncorreta,
 } from "@/lib/tipos";
+import { EsqueletoCartoes } from "@/components/esqueleto";
 
 // Critério em edição: "chave" só existe na tela, para o React acompanhar cada linha.
 type Rascunho = CriterioEntrada & { chave: string };
@@ -91,7 +94,7 @@ export default function PaginaInstrumento() {
   }, [coordenador, carregar]);
 
   if (!coordenador) {
-    return <Aviso tipo="alerta">Esta tela é exclusiva da coordenação.</Aviso>;
+    return <ApenasCoordenacao />;
   }
 
   return (
@@ -121,9 +124,7 @@ export default function PaginaInstrumento() {
 
       {!dados ? (
         !erroCarga && (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoCartoes quantos={2} />
         )
       ) : editando ? (
         <Edicao
@@ -284,6 +285,9 @@ function Edicao({
   const [somasIncorretas, setSomasIncorretas] = useState<SomaIncorreta[]>([]);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  // IHC-15: critérios, pesos e textos editados se perdem ao sair da tela sem salvar
+  const [rascunhoInicial] = useState(rascunho);
+  const janelaSair = useAvisoAoSair(!salvando && mudou(rascunho, rascunhoInicial));
 
   function mudar(componente: number, chave: string, campo: keyof CriterioEntrada, valor: string) {
     setRascunho((r) => ({
@@ -380,6 +384,7 @@ function Edicao({
 
   return (
     <div className="flex flex-col gap-4">
+      {janelaSair}
       <Aviso tipo="info">
         Altere critérios, pesos ou textos dos conceitos. Em cada parte, os pesos precisam somar os pontos da parte
         (escrita {numero(instrumento.componentes[0]?.pontos ?? 7)}; oral{" "}
@@ -419,7 +424,7 @@ function Edicao({
                 <li key={k.chave} className="flex flex-col gap-3 rounded-lg border border-borda p-3 sm:p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-suave">Critério {i + 1}</span>
-                    <div className="flex gap-1">
+                    <div className="flex gap-2">
                       <Botao
                         variante="texto"
                         pequeno

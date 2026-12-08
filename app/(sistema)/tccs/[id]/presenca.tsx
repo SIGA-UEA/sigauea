@@ -32,6 +32,7 @@ import {
   type Ouvinte,
   type Presenca,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 // Mesma regra do cadastro de aluno e da API: só números, de 6 a 20 dígitos.
 const matriculaOk = (m: string) => /^\d{6,20}$/.test(m.trim());
@@ -81,9 +82,7 @@ export function SecaoPresenca({ defesaId }: { defesaId: number }) {
       {erro ? (
         <Aviso tipo="erro">{erro}</Aviso>
       ) : !dados ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoBloco linhas={4} />
       ) : dados.situacao === "CANCELADA" ? (
         // Defesa cancelada: o que já foi registrado continua visível, só para consulta.
         <div className="flex flex-col gap-6">
@@ -189,7 +188,7 @@ function PresencaBanca({
                     aria-checked={m.presente === valor}
                     disabled={salvando === m.membro_id}
                     onClick={() => marcar(m, valor)}
-                    className={`h-8 px-3 text-[13px] font-medium disabled:opacity-55 ${
+                    className={`h-11 px-4 text-sm font-medium disabled:opacity-55 sm:h-9 sm:px-3 ${
                       m.presente === valor
                         ? valor
                           ? "bg-verde-claro text-verde"

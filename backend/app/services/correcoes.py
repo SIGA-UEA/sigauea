@@ -203,7 +203,7 @@ def verificar_conclusao(db: Session, tarefas: BackgroundTasks, tcc: Tcc, ator: U
             db, tarefas, pessoa_, TIPO_TCC_CONCLUIDO, "SIGA UEA: TCC concluído",
             f'Olá, {pessoa_.nome}.\n\nO TCC "{tcc.titulo}", de {tcc.aluno.usuario.nome}, foi concluído: o resultado '
             "da defesa está confirmado, as correções foram aprovadas e a versão final foi enviada.\n\n"
-            f"{config.FRONTEND_URL}/tccs/{tcc.id}\n",
+            f"{config.FRONTEND_URL}/tccs/{tcc.id}?aba=documentos\n",
             entidade="tcc", entidade_id=tcc.id,
         )
     return True
@@ -298,7 +298,7 @@ def registrar_correcao(db: Session, tarefas: BackgroundTasks, usuario: Usuario, 
     email.enfileirar(  # mensagens 10 a 14 (E2: a falha fica registrada e não desfaz a correção)
         db, tarefas, aluno, TIPO_CORRECAO_EXIGIDA, "SIGA UEA: nova correção exigida pela banca",
         f'Olá, {aluno.nome}.\n\n{usuario.nome} registrou uma correção no TCC "{tcc.titulo}":\n\n{descricao}\n{ate}'
-        f"\n\nVeja as correções na aba Correções do TCC:\n{config.FRONTEND_URL}/tccs/{tcc.id}\n",
+        f"\n\nVeja as correções na aba Documentos e correções do TCC:\n{config.FRONTEND_URL}/tccs/{tcc.id}?aba=documentos\n",
         entidade="tcc", entidade_id=tcc.id,
     )
     db.commit()
@@ -411,8 +411,8 @@ def enviar_versao_final(
             email.enfileirar(
                 db, tarefas, professor, TIPO_ENTREGA_ATRASO, "SIGA UEA: versão final entregue com atraso",
                 f'Olá, {professor.nome}.\n\n{tcc.aluno.usuario.nome} enviou a versão final do TCC "{tcc.titulo}" '
-                f"depois do prazo ({prazo.strftime('%d/%m/%Y')}). Decida se aceita a entrega na aba Correções:\n"
-                f"{config.FRONTEND_URL}/tccs/{tcc.id}\n",
+                f"depois do prazo ({prazo.strftime('%d/%m/%Y')}). Decida se aceita a entrega na aba Documentos e "
+                f"correções:\n{config.FRONTEND_URL}/tccs/{tcc.id}?aba=documentos\n",
                 entidade="tcc", entidade_id=tcc.id,
             )
         verificar_conclusao(db, tarefas, tcc, usuario)  # mensagem 21
@@ -462,7 +462,7 @@ def decidir_correcao(
             f'Olá, {aluno.nome}.\n\n{usuario.nome} devolveu uma correção do TCC "{tcc.titulo}".\n\n'
             f"Correção: {correcao.descricao}\nO que falta: {justificativa}\n\n"
             f"Ajuste o trabalho, envie a versão final de novo e marque a correção como atendida:\n"
-            f"{config.FRONTEND_URL}/tccs/{tcc.id}\n",
+            f"{config.FRONTEND_URL}/tccs/{tcc.id}?aba=documentos\n",
             entidade="tcc", entidade_id=tcc.id,
         )
     else:  # CA-06: com a última aprovada, a conclusão automática é avaliada

@@ -8,6 +8,7 @@ professor responsável pela turma (RN24). Sem vínculo com o TCC, 403.
 from fastapi import APIRouter, BackgroundTasks, Depends, Response, UploadFile
 from sqlalchemy.orm import Session
 
+from app.anexo import anexo
 from app.database import get_db
 from app.deps import usuario_atual
 from app.models import Usuario
@@ -88,7 +89,7 @@ def baixar_versao_final(
     """A versão final vigente, conferida pelo SHA-256. 403 sem vínculo; 404 não enviada; 409 arquivo adulterado."""
     nome, conteudo = correcoes.arquivo_versao_final(db, eu, tcc_id)
     return Response(content=conteudo, media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+                    headers={"Content-Disposition": anexo(nome)})
 
 
 @router.post("/correcoes/{correcao_id}/atendida", response_model=CorrecoesOut)

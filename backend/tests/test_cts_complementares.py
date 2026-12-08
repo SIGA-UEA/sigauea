@@ -9,7 +9,7 @@ import threading
 import pytest
 from sqlalchemy import select
 
-from app.models import LogAuditoria
+from app.models import LogAuditoria, Orientacao
 from tests.conftest import ALUNO, DOCENTE, ativar
 from tests.test_tcc import ORIENTADOR, _aceitar, _rascunho, cenario  # noqa: F401  (fixture)
 
@@ -204,14 +204,49 @@ def test_ct_06_01_06_vinculo_de_orientacao_fica_no_log(cenario, db):  # noqa: F8
     assert log.campo == "orientador" and log.valor_novo == ORIENTADOR["nome"]
 
 
-@pytest.mark.skip(reason="Não existe rota nem tela para a coordenação trocar o orientador depois do aceite.")
-def test_ct_06_01_04_substituir_orientador_preserva_o_historico():
-    """CT-06.01-04: o vínculo anterior é encerrado e fica no histórico (RN16)."""
+def test_ct_06_01_04_substituir_orientador_preserva_o_historico(cenario, coord, caixa, db):  # noqa: F811
+    """CT-06.01-04 (RBN06.01 CA-04, DS-FL03-C): a coordenação troca a orientadora aceita; o vínculo anterior fica
+    SUBSTITUIDA, com data e justificativa, e o novo nasce pendente para o aceite do docente (RN16)."""
+    tcc = _rascunho(cenario).json()
+    _aceitar(cenario)
+    url = f"/api/v1/tccs/{tcc['id']}/orientacoes/substituicao"
+    novo, motivo = cenario["outro"]["id"], "Afastamento da orientadora por licença."
+    assert cenario["aluno"].post(url, json={"professor_id": novo, "justificativa": motivo}).status_code == 403
+    assert cenario["olga"].post(url, json={"professor_id": novo, "justificativa": motivo}).status_code == 403
+    sem = coord.post(url, json={"professor_id": novo, "justificativa": " "})
+    assert sem.status_code == 400 and sem.json()["campo"] == "justificativa"
+    igual = coord.post(url, json={"professor_id": cenario["orientador"]["id"], "justificativa": motivo})
+    assert igual.status_code == 422
+    r = coord.post(url, json={"professor_id": novo, "justificativa": motivo})
+    assert r.status_code == 200, r.json()
+    assert (r.json()["professor"]["nome"], r.json()["status"]) == ("Otto Orientador", "PENDENTE")
+    db.expire_all()
+    vinculos = db.scalars(select(Orientacao).where(Orientacao.tcc_id == tcc["id"]).order_by(Orientacao.id)).all()
+    anterior = vinculos[0]
+    assert (anterior.status, anterior.justificativa_encerramento) == ("SUBSTITUIDA", motivo)
+    assert anterior.encerrado_em is not None
+    pedidos = cenario["otto"].get("/api/v1/orientacoes?status=PENDENTE").json()
+    assert [p["tcc"]["id"] for p in pedidos] == [tcc["id"]]
+    log = db.scalar(select(LogAuditoria).where(LogAuditoria.acao == "substituir_orientador"))
+    assert log.valor_anterior == "Olga Orientadora" and log.valor_novo.startswith("Otto Orientador; justificativa")
+    avisados = {(m["para"], m["assunto"]) for m in caixa}
+    assert ("ana@uea.edu.br", "SIGA UEA: substituição de orientador") in avisados
+    assert ("olga@exemplo.com", "SIGA UEA: substituição de orientador") in avisados
+    inexistente = coord.post("/api/v1/tccs/999/orientacoes/substituicao",
+                             json={"professor_id": novo, "justificativa": motivo})
+    assert inexistente.status_code == 404
 
 
-@pytest.mark.skip(reason="Depende do módulo de ideias e propostas (RBN02.01), ainda não implementado.")
-def test_ct_01_10_06_professor_ve_as_propostas_da_sua_area():
-    """CT-01.10-06: proposta direcionada à área aparece para o professor vinculado."""
+def test_rbn0601_sem_orientador_vigente_nao_ha_o_que_substituir(cenario, coord, db):  # noqa: F811
+    """DS-FL03-C (revisão do #30): com a orientação recusada, não há orientador vigente; a coordenação recebe 409."""
+    tcc = _rascunho(cenario).json()
+    pendente = cenario["olga"].get("/api/v1/orientacoes?status=PENDENTE").json()[0]
+    r = cenario["olga"].post(f"/api/v1/orientacoes/{pendente['id']}/resposta",
+                             json={"decisao": "RECUSAR", "motivo": "Sem vagas neste período."})
+    assert r.status_code == 200, r.json()
+    r = coord.post(f"/api/v1/tccs/{tcc['id']}/orientacoes/substituicao",
+                   json={"professor_id": cenario["outro"]["id"], "justificativa": "Troca pedida pelo aluno."})
+    assert r.status_code == 409 and r.json()["detail"] == "Este TCC não tem orientador a substituir."
 
 
 # ---------------------------------------------------------------- HT07 · log de auditoria

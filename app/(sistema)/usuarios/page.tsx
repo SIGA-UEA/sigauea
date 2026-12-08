@@ -5,8 +5,10 @@
 
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { ApenasCoordenacao } from "@/components/acesso-negado";
 import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
+import { RodapeLista, usePaginacao } from "@/components/paginacao";
 import { Entrada, Selecao } from "@/components/campo";
 import { Icone } from "@/components/icone";
 import { Modal } from "@/components/modal";
@@ -23,6 +25,7 @@ import {
 } from "@/lib/tipos";
 import { FormularioUsuario } from "./formulario-usuario";
 import { GestaoAreas } from "./gestao-areas";
+import { EsqueletoLista } from "@/components/esqueleto";
 
 type Aba = "docente" | "aluno" | "area";
 
@@ -82,12 +85,14 @@ export default function PaginaUsuarios() {
     };
   }, [coordenador, aba, busca, curso, cargo, versao]);
 
+  const visiveis = lista?.filter((u) => !situacao || u.situacao === situacao);
+  const pagina = usePaginacao(visiveis, [aba, busca, curso, cargo, situacao].join("|"));
+
   if (!coordenador) {
-    return <Aviso tipo="alerta">Esta tela é exclusiva da coordenação.</Aviso>;
+    return <ApenasCoordenacao />;
   }
 
   const recarregar = () => setVersao((v) => v + 1);
-  const visiveis = lista?.filter((u) => !situacao || u.situacao === situacao);
 
   function trocarAba(nova: Aba) {
     setAba(nova);
@@ -216,9 +221,7 @@ export default function PaginaUsuarios() {
 
           <section className="overflow-hidden rounded-xl border border-borda bg-superficie">
             {!visiveis ? (
-              <p role="status" className="p-6 text-sm text-suave">
-                Carregando…
-              </p>
+              <EsqueletoLista linhas={5} />
             ) : visiveis.length === 0 ? (
               <p className="p-6 text-sm text-suave">
                 {lista?.length || busca || curso || cargo
@@ -227,7 +230,7 @@ export default function PaginaUsuarios() {
               </p>
             ) : (
               <ul className="divide-y divide-borda">
-                {visiveis.map((u) => (
+                {pagina.itens?.map((u) => (
                   <li
                     key={u.id}
                     // Telas largas: 4 colunas alinhadas entre as linhas. Telas estreitas: os blocos quebram.
@@ -257,7 +260,7 @@ export default function PaginaUsuarios() {
                     </div>
 
                     {/* Não existe "excluir": o cadastro só pode ser inativado (HU01.08 R6). */}
-                    <div className="ml-auto flex flex-wrap justify-end gap-1">
+                    <div className="ml-auto flex flex-wrap justify-end gap-2">
                       {u.situacao === "aguardando_ativacao" && (
                         <Botao
                           variante="texto"
@@ -298,6 +301,7 @@ export default function PaginaUsuarios() {
                 ))}
               </ul>
             )}
+            <RodapeLista mostrados={pagina.mostrados} total={pagina.total} aoMostrarMais={pagina.maisUm} />
           </section>
         </>
       )}

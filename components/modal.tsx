@@ -32,13 +32,14 @@ export function Modal({ titulo, aoFechar, children, largo }: Props) {
         largo ? "max-w-2xl" : "max-w-md"
       }`}
     >
-      <header className="flex items-center justify-between gap-4 border-b border-borda py-3 pr-3 pl-5">
+      {/* IHC-02: o Fechar tem 44 px (era 36), o mínimo para o toque */}
+      <header className="flex items-center justify-between gap-4 border-b border-borda py-2 pr-2 pl-5">
         <h2 className="text-lg font-semibold">{titulo}</h2>
         <button
           type="button"
           onClick={aoFechar}
           aria-label="Fechar"
-          className="flex size-9 items-center justify-center rounded-full text-suave hover:bg-fundo"
+          className="flex size-11 items-center justify-center rounded-full text-suave hover:bg-fundo"
         >
           <Icone nome="fechar" />
         </button>

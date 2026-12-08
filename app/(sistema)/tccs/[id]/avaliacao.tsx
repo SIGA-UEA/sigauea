@@ -7,11 +7,12 @@
 // inclusive antes da defesa; o envio só é liberado depois dela (decisão da equipe, 07/11/2026).
 // A conta da tela é só para acompanhar: quem grava ponderadas e total é a API (RBN10.04, CA-05).
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { Aviso, Selo } from "@/components/aviso";
 import { Botao } from "@/components/botao";
 import { Campo, Entrada } from "@/components/campo";
 import { Modal } from "@/components/modal";
+import { mudou, useAvisoAoSair } from "@/components/aviso-ao-sair";
 import { api, ErroApi } from "@/lib/api";
 import {
   dataHora,
@@ -23,6 +24,7 @@ import {
   type FaixaConceito,
   type MinhaAvaliacao,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 const PARECER_MINIMO = 20;
 const COR_CONCEITO = { EXEMPLAR: "verde", COMPETENTE: "azul", NECESSITA: "ambar" } as const;
@@ -38,6 +40,9 @@ type Item = CriterioAvaliacao & { parte: string };
 const br = (n: number, casas = 1) => n.toFixed(casas).replace(".", ",");
 
 // Nota digitada ("7,5" ou "7.5") em décimos inteiros; null se não for um número com até 1 casa.
+// IHC-15: espera depois da última mudança para gravar o rascunho sozinho
+const AUTOSALVAR_MS = 3000;
+
 function decimos(texto: string): number | null {
   const t = texto.trim().replace(",", ".");
   if (!/^\d{1,2}(\.\d)?$/.test(t)) return null;
@@ -81,9 +86,7 @@ export function SecaoAvaliacao({ defesaId, aoEnviar }: { defesaId: number; aoEnv
       {erro ? (
         <Aviso tipo="erro">{erro}</Aviso>
       ) : !dados ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoBloco linhas={4} />
       ) : dados.minha_avaliacao?.status === "ENVIADA" ? (
         <Enviada dados={dados} minha={dados.minha_avaliacao} />
       ) : (
@@ -138,6 +141,12 @@ function Formulario({
   const [erroParecer, setErroParecer] = useState("");
   const [salvando, setSalvando] = useState<"rascunho" | "envio" | null>(null);
   const [confirmar, setConfirmar] = useState(false);
+  // IHC-15: o que já está gravado como rascunho. Diferente do que está na tela = alteração não salva: avisa ao sair
+  // e grava sozinho alguns segundos depois da última mudança.
+  const [gravado, setGravado] = useState(() => ({ valores, parecer }));
+  const [automatico, setAutomatico] = useState<{ tipo: "salvando" | "salvo" | "falhou"; hora?: string } | null>(null);
+  const sujo = mudou({ valores, parecer }, gravado);
+  const janelaSair = useAvisoAoSair(sujo);
 
   const n = criterios.length;
   const valor = (id: number): Valor => valores[id] ?? { nota: "" };
@@ -189,16 +198,45 @@ function Formulario({
     setAviso({ tipo: "erro", texto: e.message });
   }
 
+  // Rascunho automático: não mostra erro nem muda de passo; um critério pela metade espera ser completado.
+  const podeAutosalvar =
+    sujo && salvando === null && automatico?.tipo !== "salvando" && !criterios.some((k) => valor(k.id).conceito && !completo(k));
+  const autosalvar = useEffectEvent(async () => {
+    const corpo = lancados();
+    if (!corpo) return;
+    const enviado = { valores, parecer };
+    setAutomatico({ tipo: "salvando" });
+    try {
+      const minha = await api<MinhaAvaliacao>(`/defesas/${dados.defesa_id}/avaliacao`, {
+        metodo: "PUT",
+        corpo: { criterios: corpo, parecer },
+      });
+      setGravado(enviado);
+      aoAtualizar({ ...dados, minha_avaliacao: minha });
+      setAutomatico({ tipo: "salvo", hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) });
+    } catch {
+      setAutomatico({ tipo: "falhou" });
+    }
+  });
+  useEffect(() => {
+    if (!podeAutosalvar) return;
+    const prazo = setTimeout(autosalvar, AUTOSALVAR_MS);
+    return () => clearTimeout(prazo);
+  }, [podeAutosalvar, valores, parecer]);
+
   async function gravar(tipo: "rascunho" | "envio") {
     const corpo = lancados();
     if (!corpo) return;
     setSalvando(tipo);
     setAviso(null);
     try {
+      const enviado = { valores, parecer };
       const minha = await api<MinhaAvaliacao>(
         `/defesas/${dados.defesa_id}/avaliacao${tipo === "envio" ? "/envio" : ""}`,
         { metodo: tipo === "envio" ? "POST" : "PUT", corpo: { criterios: corpo, parecer } },
       );
+      setGravado(enviado);
+      setAutomatico(null);
       const enviadas = dados.envios.enviadas + (minha.status === "ENVIADA" ? 1 : 0);
       aoAtualizar({ ...dados, minha_avaliacao: minha, envios: { ...dados.envios, enviadas } });
       if (minha.status === "ENVIADA") aoEnviar?.();
@@ -238,6 +276,7 @@ function Formulario({
         </Aviso>
       )}
 
+      {janelaSair}
       <Passos criterios={criterios} completo={completo} problemas={problemas} passo={passo} irPara={setPasso} />
 
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
@@ -293,7 +332,16 @@ function Formulario({
             </Botao>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="status" className="text-sm text-suave">
+            {automatico?.tipo === "salvando"
+              ? "Salvando rascunho…"
+              : automatico?.tipo === "salvo"
+                ? `Rascunho salvo automaticamente às ${automatico.hora}`
+                : automatico?.tipo === "falhou"
+                  ? "Não foi possível salvar o rascunho automaticamente."
+                  : ""}
+          </span>
           <Botao variante="texto" carregando={salvando === "rascunho"} disabled={!!salvando} onClick={() => gravar("rascunho")}>
             Salvar rascunho
           </Botao>
@@ -345,7 +393,7 @@ function Passos({
   const n = criterios.length;
   const etiquetas = [...criterios.map((_, i) => String(i + 1)), "Parecer", "Revisão"];
   return (
-    <nav aria-label="Etapas da avaliação" className="flex flex-wrap gap-1.5">
+    <nav aria-label="Etapas da avaliação" className="flex flex-wrap gap-2">
       {etiquetas.map((rotulo, i) => {
         const k = criterios[i];
         const estado = i === passo ? "atual" : k && problemas[k.id] ? "problema" : k && completo(k) ? "feito" : "vazio";
@@ -362,7 +410,7 @@ function Passos({
             onClick={() => irPara(i)}
             aria-current={i === passo ? "step" : undefined}
             title={k ? k.nome : rotulo}
-            className={`h-8 rounded-full text-sm font-medium ${i < n ? "w-8" : "px-3"} ${estilo}`}
+            className={`h-11 rounded-full text-sm font-medium ${i < n ? "w-11" : "px-4"} ${estilo}`}
           >
             {rotulo}
           </button>
@@ -417,7 +465,7 @@ function PassoCriterio({
                 marcado ? "border-azul bg-azul-claro/50 ring-1 ring-azul" : "border-borda bg-fundo hover:border-azul-borda"
               }`}
             >
-              <span className="flex flex-wrap items-center gap-2 text-[13px] font-medium">
+              <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
                 <input
                   type="radio"
                   name={`conceito-${criterio.id}`}
@@ -431,7 +479,7 @@ function PassoCriterio({
                   {br(f.minimo)} a {br(f.maximo)}
                 </span>
               </span>
-              <span className="text-[13px] leading-relaxed whitespace-pre-line">{criterio[TEXTO[c]]}</span>
+              <span className="text-sm leading-relaxed whitespace-pre-line">{criterio[TEXTO[c]]}</span>
             </label>
           );
         })}
@@ -514,9 +562,53 @@ type Linha = {
 
 function TabelaNotas({ linhas, total }: { linhas: Linha[]; total: number | null }) {
   const ROTULO: Record<Conceito, string> = { EXEMPLAR: "Exemplar", COMPETENTE: "Competente", NECESSITA: "Necessita de Trabalho" };
+  const conceito = (l: Linha) =>
+    l.conceito ? <Selo cor={COR_CONCEITO[l.conceito]}>{ROTULO[l.conceito]}</Selo> : <span className="text-ambar">Pendente</span>;
+  const nome = (l: Linha) =>
+    l.irPara ? (
+      <button type="button" onClick={l.irPara} className="text-left text-azul-forte hover:underline">
+        {l.criterio.nome}
+      </button>
+    ) : (
+      l.criterio.nome
+    );
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className="sm:overflow-x-auto">
+      {/* IHC-10 (WCAG 1.4.10): no celular cada critério vira um cartão; a tabela de cinco colunas só cabe a partir de
+          640 px */}
+      <ul className="flex flex-col gap-2 sm:hidden">
+        {linhas.map((l) => (
+          <li
+            key={l.criterio.id}
+            className={`rounded-lg border p-3 text-sm ${l.problema ? "border-vermelho/25 bg-vermelho-claro" : "border-borda"}`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <span className="min-w-0 font-medium break-words">{nome(l)}</span>
+              {conceito(l)}
+            </div>
+            <span className="block text-suave">{l.problema ?? l.criterio.parte}</span>
+            <dl className="mt-2 grid grid-cols-3 gap-2">
+              <div>
+                <dt className="text-suave">Peso</dt>
+                <dd className="tabular-nums">{br(l.criterio.peso)}</dd>
+              </div>
+              <div>
+                <dt className="text-suave">Nota</dt>
+                <dd className="tabular-nums">{l.nota !== undefined ? br(l.nota) : "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-suave">Ponderada</dt>
+                <dd className="tabular-nums">{l.ponderada !== undefined ? br(l.ponderada, 2) : "—"}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+        <li className="flex items-baseline justify-between px-1 pt-1 font-semibold">
+          <span>Nota total</span>
+          <span className="text-lg">{total !== null ? br(total) : "—"}</span>
+        </li>
+      </ul>
+      <table className="hidden w-full text-sm sm:table">
         <thead>
           <tr className="border-b border-borda text-left text-suave">
             <th className="py-2 pr-3 font-medium">Critério</th>
@@ -537,7 +629,7 @@ function TabelaNotas({ linhas, total }: { linhas: Linha[]; total: number | null 
                 ) : (
                   l.criterio.nome
                 )}
-                <span className="block text-xs text-suave">{l.problema ?? l.criterio.parte}</span>
+                <span className="block text-sm text-suave">{l.problema ?? l.criterio.parte}</span>
               </td>
               <td className="py-2 pr-3 text-right">{br(l.criterio.peso)}</td>
               <td className="py-2 pr-3">

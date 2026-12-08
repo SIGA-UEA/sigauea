@@ -9,9 +9,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Aviso, Selo } from "@/components/aviso";
 import { Botao } from "@/components/botao";
+import { DataPorExtenso } from "@/components/data-por-extenso";
 import { Campo, Entrada, ESTILO_ENTRADA, Selecao } from "@/components/campo";
 import { Modal } from "@/components/modal";
 import { DivulgacaoNaAgenda } from "./divulgacao";
+import { mudou, useAvisoAoSair } from "@/components/aviso-ao-sair";
 import { api, ErroApi } from "@/lib/api";
 import {
   dataCurta,
@@ -30,6 +32,7 @@ import {
   type PessoaBanca,
   type SituacaoConvite,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 // Vagas da banca (RN12): orientador obrigatório, 2 avaliadores, coorientador e suplente opcionais.
 type Chave = "ORIENTADOR" | "COORIENTADOR" | "AVALIADOR1" | "AVALIADOR2" | "SUPLENTE";
@@ -59,9 +62,7 @@ export function SecaoBanca({ tccId }: { tccId: string }) {
       {erro ? (
         <Aviso tipo="erro">{erro}</Aviso>
       ) : !banca ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoBloco linhas={4} />
       ) : !banca.liberada ? (
         <Aviso tipo="info">Etapa ainda não liberada: o cadastro do TCC precisa estar aprovado.</Aviso>
       ) : banca.defesa ? (
@@ -104,6 +105,9 @@ function MontarBanca({ banca, aoConfirmar }: { banca: Banca; aoConfirmar: () => 
   const [editando, setEditando] = useState<Chave | null>(null);
   const [desfazer, setDesfazer] = useState<{ chave: Chave; vaga: Vaga } | null>(null);
   const [agendando, setAgendando] = useState(false);
+  // IHC-15: membros escolhidos e ainda não confirmados se perdem ao sair da tela
+  const [vagasIniciais] = useState(vagas);
+  const janelaSair = useAvisoAoSair(mudou(vagas, vagasIniciais));
 
   // Na ordem fixa das vagas (não na de preenchimento): é a ordem em que a banca é gravada e exibida.
   const entradas = (exceto?: Chave) =>
@@ -122,6 +126,7 @@ function MontarBanca({ banca, aoConfirmar }: { banca: Banca; aoConfirmar: () => 
 
   return (
     <div className="flex flex-col gap-4">
+      {janelaSair}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-medium">{preenchidas} de 3 membros obrigatórios</span>
         {completa && <Selo cor="verde">Banca completa</Selo>}
@@ -450,6 +455,9 @@ function FormularioAgendamento({
       : { data: "", inicio: "", fim: "", formato: "REMOTO" as FormatoDefesa, local_id: "", link: "" },
   );
   const [motivo, setMotivo] = useState("");
+  // IHC-15: data, horário, local e motivo preenchidos e ainda não confirmados se perdem ao sair da tela
+  const [dadosIniciais] = useState(dados);
+  const janelaSair = useAvisoAoSair(mudou(dados, dadosIniciais) || motivo.trim() !== "");
   const [erros, setErros] = useState<Record<string, string>>({});
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [geral, setGeral] = useState("");
@@ -541,6 +549,7 @@ function FormularioAgendamento({
 
   return (
     <form onSubmit={conferir} className="flex flex-col gap-3 rounded-lg border border-borda p-4" noValidate>
+      {janelaSair}
       <h3 className="font-semibold">{remarcar ? "Remarcar defesa" : "Quando e onde será a defesa?"}</h3>
       <p className="text-[13px] text-suave">
         Duração prevista: {banca.etapa === "TCC1" ? "15" : "20"} minutos no total (pode ser maior, RN22).
@@ -556,6 +565,7 @@ function FormularioAgendamento({
           <Entrada type="time" value={dados.fim} onChange={mudar("fim")} erro={erros.fim} />
         </Campo>
       </div>
+      <DataPorExtenso data={dados.data} inicio={dados.inicio} fim={dados.fim} />
       <Campo rotulo="Formato" obrigatorio erro={erros.formato}>
         <Selecao value={dados.formato} onChange={mudar("formato")}>
           {(Object.keys(NOME_FORMATO) as FormatoDefesa[]).map((f) => (
@@ -1017,9 +1027,12 @@ function ConvocarSuplente({
             ))}
           </Selecao>
         </Campo>
-        <Campo rotulo="Data" obrigatorio erro={erros.data}>
-          <Entrada type="date" value={data} onChange={(e) => setData(e.target.value)} erro={erros.data} />
-        </Campo>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Campo rotulo="Data" obrigatorio erro={erros.data}>
+            <Entrada type="date" value={data} onChange={(e) => setData(e.target.value)} erro={erros.data} />
+          </Campo>
+          <DataPorExtenso data={data} />
+        </div>
         <Campo rotulo="Motivo" obrigatorio erro={erros.motivo}>
           <textarea
             value={motivo}

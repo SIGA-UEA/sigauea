@@ -34,6 +34,6 @@ def lembretes_defesa(db: Session = Depends(get_db, scope="function")) -> dict:
 
 @router.post("/expirar-acessos", dependencies=[Depends(chave_tarefas)])
 def expirar_acessos(db: Session = Depends(get_db, scope="function")) -> dict:
-    """RBN01.12 CA-03: expira os acessos vencidos e desliga as contas externas sem acesso. Pode ser chamada de novo
-    sem repetir nada."""
+    """RBN01.12 CA-03: expira os acessos vencidos e desliga as contas externas sem acesso. RBN01.11 (DS-FL10-H):
+    revoga o acesso do aluno com TCC2 concluído há 7 dias. Pode ser chamada de novo sem repetir nada."""
     return acessos.expirar_vencidos(db)

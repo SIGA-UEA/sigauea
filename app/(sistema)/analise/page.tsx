@@ -10,6 +10,7 @@
 // Os filtros de período e de situação (RBN04.01 CA-02 e CA-03) vão nos mesmos GET.
 
 import { useCallback, useEffect, useState } from "react";
+import { ApenasCoordenacao } from "@/components/acesso-negado";
 import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
 import { Campo, ESTILO_ENTRADA, Selecao } from "@/components/campo";
@@ -28,6 +29,7 @@ import {
   type Periodo,
   type ResultadoAnalise,
 } from "@/lib/tipos";
+import { EsqueletoCartoes, EsqueletoPagina } from "@/components/esqueleto";
 
 type Aba = "fila" | "analisados";
 type Filtros = { curso: string; periodo: string; situacao: string };
@@ -123,7 +125,7 @@ export default function PaginaAnalise() {
   }, [coordenador, carregar, filtros]);
 
   if (!coordenador) {
-    return <Aviso tipo="alerta">Esta tela é exclusiva da coordenação.</Aviso>;
+    return <ApenasCoordenacao />;
   }
 
   const filtrando = Boolean(filtros.curso || filtros.periodo || (aba === "analisados" && filtros.situacao));
@@ -275,9 +277,7 @@ function Fila({
 }) {
   if (!fila)
     return (
-      <p role="status" className="text-sm text-suave">
-        Carregando…
-      </p>
+      <EsqueletoCartoes />
     );
   if (fila.length === 0 && selecionado === null)
     return (
@@ -299,7 +299,7 @@ function Fila({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className={`text-[13px] text-suave ${selecionado ? "hidden lg:block" : ""}`}>
+      <p className={`text-sm text-suave ${selecionado ? "hidden lg:block" : ""}`}>
         Ordenados do mais antigo para o mais recente.
       </p>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
@@ -315,9 +315,9 @@ function Fila({
                     selecionado === c.id ? "border-azul ring-1 ring-azul" : "border-borda"
                   }`}
                 >
-                  <p className="font-mono text-[13px] text-suave">{c.protocolo}</p>
+                  <p className="font-mono text-sm text-suave">{c.protocolo}</p>
                   <p className="font-medium break-words">{c.titulo}</p>
-                  <p className="text-[13px] text-suave">
+                  <p className="text-sm text-suave">
                     {c.aluno.nome} · {c.curso.sigla} · {c.etapa}
                   </p>
                   <p className="mt-1.5 flex items-center gap-1.5 text-[13px]">
@@ -392,9 +392,7 @@ function Detalhe({
   if (erro) return <Aviso tipo="erro">{erro}</Aviso>;
   if (!cadastro)
     return (
-      <p role="status" className="text-sm text-suave">
-        Carregando…
-      </p>
+      <EsqueletoPagina abas={false} />
     );
 
   const { tcc, documento, decisao } = cadastro;
@@ -596,9 +594,7 @@ function JaAnalisados({
 }) {
   if (!lista)
     return (
-      <p role="status" className="text-sm text-suave">
-        Carregando…
-      </p>
+      <EsqueletoCartoes />
     );
   if (lista.length === 0)
     return (
@@ -628,15 +624,15 @@ function JaAnalisados({
                 <span className="block text-[13px] text-suave">
                   {c.aluno.nome} · {c.curso.sigla} · {c.periodo}
                 </span>
-                <span className="mt-1 block text-[13px] font-medium text-azul-forte">Ver cadastro e PDF</span>
+                <span className="mt-1 block text-sm font-medium text-azul-forte">Ver cadastro e PDF</span>
               </span>
               <span className="block min-w-0">
                 <SeloSituacao situacao={c.situacao} />
                 {c.decisao?.parecer && (
-                  <span className="mt-1 block text-[13px] break-words text-suave">{c.decisao.parecer}</span>
+                  <span className="mt-1 block text-sm break-words text-suave">{c.decisao.parecer}</span>
                 )}
                 {c.decisao && (
-                  <span className="block text-[12px] text-suave">
+                  <span className="block text-sm text-suave">
                     {c.decisao.coordenador.nome} · {dataHora(c.decisao.decidido_em)}
                   </span>
                 )}

@@ -31,6 +31,7 @@ import {
   type PorEtapa,
   type SituacaoTcc,
 } from "@/lib/tipos";
+import { EsqueletoCartoes, EsqueletoPagina } from "@/components/esqueleto";
 
 type Filtros = {
   periodo: string;
@@ -171,7 +172,7 @@ export default function PaginaIndicadores() {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold tracking-widest text-suave uppercase">Gestão</p>
+          <p className="text-xs font-semibold tracking-widest text-suave uppercase">Acompanhamento</p>
           <h1 className="text-2xl font-semibold">Indicadores</h1>
           <p className="mt-1 text-sm text-suave">
             Acompanhe os TCCs dentro do seu escopo. Os indicadores não mostram nomes de alunos.
@@ -181,11 +182,12 @@ export default function PaginaIndicadores() {
           <Botao
             variante="contorno"
             onClick={gerarPdf}
-            disabled={gerando || !dados}
+            disabled={!dados}
+            carregando={gerando}
             title="Situação, produção científica, desistências e bancas, com os filtros escolhidos"
           >
-            <Icone nome="documento" className="size-4" />
-            {gerando ? "Gerando…" : "Gerar relatório em PDF"}
+            {!gerando && <Icone nome="documento" className="size-4" />}
+            Gerar relatório em PDF
           </Botao>
         )}
       </header>
@@ -194,9 +196,7 @@ export default function PaginaIndicadores() {
       {erro && !escopo ? (
         <Aviso tipo="erro">{erro}</Aviso>
       ) : !escopo || !filtros ? (
-        <p role="status" className="text-sm text-suave">
-          Carregando…
-        </p>
+        <EsqueletoPagina />
       ) : (
         <>
           <div role="tablist" aria-label="Indicador" className="flex gap-1 overflow-x-auto border-b border-borda">
@@ -220,9 +220,7 @@ export default function PaginaIndicadores() {
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
           <div role="tabpanel" aria-live="polite" aria-busy={!dados}>
             {!dados ? (
-              <p role="status" className="text-sm text-suave">
-                Carregando…
-              </p>
+              <EsqueletoCartoes quantos={2} />
             ) : dados.corpo.sem_dados && dados.aba !== "desistencias" ? (
               <SemDados aba={dados.aba} limpar={limpar} />
             ) : dados.aba === "situacao" ? (
@@ -546,7 +544,45 @@ function Bancas({ dados }: { dados: IndicadorBancas }) {
       <p className="mb-3 text-[13px] text-suave">
         Só bancas de defesas realizadas e docentes da UEA. O suplente conta apenas quando é convocado.
       </p>
-      <div className="overflow-x-auto">
+      {/* IHC-10 (WCAG 1.4.10): no celular cada professor vira um cartão; a tabela, com uma coluna por papel, só cabe
+          a partir de 640 px */}
+      <ul className="flex flex-col gap-2 sm:hidden">
+        {dados.professores.map((linha) => (
+          <li key={linha.professor.id} className="rounded-lg border border-borda p-3 text-sm">
+            <p className="font-medium break-words">{linha.professor.nome}</p>
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+              {PAPEIS.map(([p, rotulo]) => (
+                <div key={p} className="flex justify-between gap-2">
+                  <dt className="text-suave">{rotulo}</dt>
+                  <dd className="tabular-nums">{linha.total[p]}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-2 font-medium">
+                <dt>Total</dt>
+                <dd className="tabular-nums">{total(linha.total)}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+        {dados.professores.length > 1 && (
+          <li className="rounded-lg bg-fundo p-3 text-sm">
+            <p className="font-medium">Total de todos os professores</p>
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+              {PAPEIS.map(([p, rotulo]) => (
+                <div key={p} className="flex justify-between gap-2">
+                  <dt className="text-suave">{rotulo}</dt>
+                  <dd className="tabular-nums">{dados.total[p]}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-2 font-medium">
+                <dt>Total</dt>
+                <dd className="tabular-nums">{total(dados.total)}</dd>
+              </div>
+            </dl>
+          </li>
+        )}
+      </ul>
+      <div className="hidden overflow-x-auto sm:block">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-borda text-left text-[13px] text-suave">
@@ -602,7 +638,7 @@ function Bancas({ dados }: { dados: IndicadorBancas }) {
 function Destaque({ rotulo, valor }: { rotulo: string; valor: number }) {
   return (
     <li className="rounded-xl border border-borda bg-superficie p-4">
-      <p className="text-[13px] text-suave">{rotulo}</p>
+      <p className="text-sm text-suave">{rotulo}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{valor}</p>
     </li>
   );
@@ -613,7 +649,8 @@ function Barra({ n, total }: { n: number; total: number }) {
   return (
     <span className="flex items-center gap-2">
       <span className="w-6 text-right tabular-nums">{n}</span>
-      <span aria-hidden="true" className="h-2 w-20 overflow-hidden rounded-full bg-fundo sm:w-28">
+      {/* IHC-10: barra mais curta no celular para a tabela de duas etapas caber em 360 px */}
+      <span aria-hidden="true" className="h-2 w-12 overflow-hidden rounded-full bg-fundo sm:w-28">
         <span className="block h-full rounded-full bg-azul" style={{ width: `${total ? (n / total) * 100 : 0}%` }} />
       </span>
     </span>
@@ -624,6 +661,7 @@ function Tabela({ rotulo, linhas, maximo }: { rotulo: string; linhas: [string, P
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
+        <caption className="sr-only">Quantidade por {rotulo.toLowerCase()}, nas etapas TCC1 e TCC2</caption>
         <thead>
           <tr className="border-b border-borda text-left text-[13px] text-suave">
             <th scope="col" className="py-2 pr-3 font-medium">
@@ -671,6 +709,7 @@ function TabelaSimples({
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
+        <caption className="sr-only">{coluna} por {rotulo.toLowerCase()}</caption>
         <thead>
           <tr className="border-b border-borda text-left text-[13px] text-suave">
             <th scope="col" className="py-2 pr-3 font-medium">

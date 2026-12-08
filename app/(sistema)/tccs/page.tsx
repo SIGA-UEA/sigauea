@@ -4,9 +4,10 @@
 // o professor, os da sua turma; a coordenação, todos. A API filtra por perfil.
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Aviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
+import { RodapeLista, usePaginacao } from "@/components/paginacao";
 import { Entrada, Selecao } from "@/components/campo";
 import { Icone } from "@/components/icone";
 import { SeloOrientacao, SeloSituacao } from "@/components/situacao-tcc";
@@ -22,6 +23,9 @@ import {
   type SituacaoTcc,
   type Tcc,
 } from "@/lib/tipos";
+import { EsqueletoLista } from "@/components/esqueleto";
+
+type Ordem = "recentes" | "titulo" | "situacao";
 
 const FILTROS_VAZIOS = { busca: "", curso_id: "", periodo_id: "", orientador_id: "", situacao: "" };
 
@@ -37,7 +41,18 @@ export default function PaginaTccs() {
   const [cursos, setCursos] = useState<Curso[]>([]);
   const [periodos, setPeriodos] = useState<Periodo[]>([]);
   const [orientadores, setOrientadores] = useState<Map<number, string>>(new Map());
+  const [ordem, setOrdem] = useState<Ordem>("recentes");
   const filtrando = Object.values(filtros).some(Boolean);
+  const ordenada = useMemo(() => {
+    if (!lista) return null;
+    const c = [...lista];
+    if (ordem === "titulo") c.sort((a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"));
+    else if (ordem === "situacao")
+      c.sort((a, b) => NOME_SITUACAO_TCC[a.situacao].localeCompare(NOME_SITUACAO_TCC[b.situacao], "pt-BR") || b.atualizado_em.localeCompare(a.atualizado_em));
+    else c.sort((a, b) => b.atualizado_em.localeCompare(a.atualizado_em));
+    return c;
+  }, [lista, ordem]);
+  const pagina = usePaginacao(ordenada, `${JSON.stringify(filtros)}|${ordem}`);
 
   useEffect(() => {
     const t = setTimeout(() => setFiltros((f) => (f.busca === busca.trim() ? f : { ...f, busca: busca.trim() })), 350);
@@ -177,11 +192,20 @@ export default function PaginaTccs() {
         </section>
       )}
 
+      {!aluno && lista && lista.length > 1 && (
+        <label className="flex items-center gap-2 self-end text-sm font-medium">
+          Ordenar por
+          <Selecao value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
+            <option value="recentes">Mais recentes</option>
+            <option value="situacao">Situação</option>
+            <option value="titulo">Título (A–Z)</option>
+          </Selecao>
+        </label>
+      )}
+
       <section className="overflow-hidden rounded-xl border border-borda bg-superficie">
         {!lista ? (
-          <p role="status" className="p-6 text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoLista linhas={5} />
         ) : lista.length === 0 ? (
           <p className="p-6 text-sm text-suave">
             {aluno
@@ -192,7 +216,7 @@ export default function PaginaTccs() {
           </p>
         ) : (
           <ul className="divide-y divide-borda">
-            {lista.map((t) => (
+            {pagina.itens?.map((t) => (
               <li key={t.id}>
                 <Link
                   href={`/tccs/${t.id}`}
@@ -228,6 +252,7 @@ export default function PaginaTccs() {
             ))}
           </ul>
         )}
+        <RodapeLista mostrados={pagina.mostrados} total={pagina.total} aoMostrarMais={pagina.maisUm} />
       </section>
     </div>
   );

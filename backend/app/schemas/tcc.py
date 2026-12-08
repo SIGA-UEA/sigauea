@@ -294,6 +294,13 @@ class EncerrarOrientacao(BaseModel):
     justificativa: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
 
 
+class SubstituirOrientador(BaseModel):
+    """DS-FL03-C mensagem 3: o novo orientador e a justificativa da troca (RN16)."""
+
+    professor_id: int
+    justificativa: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+
+
 class RespostaOrientacao(BaseModel):
     decisao: Literal["ACEITAR", "RECUSAR"]
     motivo: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None

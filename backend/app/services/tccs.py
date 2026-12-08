@@ -51,6 +51,7 @@ from app.models import (
     Perfil,
 )
 from app.schemas.tcc import (
+    SubstituirOrientador,
     ArtigoOut,
     DecisaoOut,
     EncerrarOrientacao,
@@ -375,7 +376,7 @@ def _mensagem_resposta(o: Orientacao) -> tuple[str, str]:
             f"{o.professor.nome} recusou o pedido de orientação. Motivo: {o.motivo_recusa}\n"
             "Indique outro orientador para poder submeter o cadastro."
         )
-    return assunto, f"Olá, {aluno.nome}.\n\n{texto}\n\n{config.FRONTEND_URL}/tccs/{o.tcc_id}\n"
+    return assunto, f"Olá, {aluno.nome}.\n\n{texto}\n\n{config.FRONTEND_URL}/tccs/{o.tcc_id}?aba=orientacao\n"
 
 
 NOME_RESULTADO = {"APROVADO": "aprovado", DEVOLVIDO: "devolvido para correção", "REPROVADO": "reprovado"}
@@ -894,6 +895,51 @@ def encerrar_coorientacao(
     db.commit()
     db.refresh(o)
     return o
+
+
+# =================================================================== DS-FL03-C · coordenação substitui o orientador
+
+
+def substituir_orientador(
+    db: Session, tarefas: BackgroundTasks, usuario: Usuario, tcc_id: int, dados: SubstituirOrientador
+) -> Orientacao:
+    """POST /tccs/{id}/orientacoes/substituicao (DS-FL03-C, RBN06.01 CA-04, RN16): só a coordenação troca o
+    orientador. O vínculo anterior fica SUBSTITUIDA, com data e justificativa, no histórico; o novo nasce PENDENTE
+    e precisa do aceite do docente (RBN06.03). O aluno, o orientador anterior e o novo recebem e-mail."""
+    if PERFIL_COORDENADOR not in usuario.perfis:
+        raise ErroAPI(403, "Só a coordenação substitui o orientador do TCC.")
+    tcc = db.get(Tcc, tcc_id, with_for_update=True)  # mensagem 4
+    if tcc is None:
+        raise ErroAPI(404, "Cadastro de TCC não encontrado.")
+    atual = _vinculo(tcc, PAPEL_ORIENTADOR)  # mensagem 5
+    if atual is None or atual.status not in VIGENTES:
+        raise ErroAPI(409, "Este TCC não tem orientador a substituir.")
+    justificativa = (dados.justificativa or "").strip()
+    if len(justificativa) < MOTIVO_MINIMO:  # [justificativa em branco]
+        raise ErroAPI(400, f"Informe a justificativa (pelo menos {MOTIVO_MINIMO} caracteres).", campo="justificativa")
+    if dados.professor_id == atual.professor_id:  # [igual ao atual]
+        raise ErroAPI(422, "Escolha um orientador diferente do atual.", campo="professor_id")
+    co = _vinculo(tcc, PAPEL_COORIENTADOR)
+    _verificar_elegibilidade(db, dados.professor_id, co.professor_id if co and co.status in VIGENTES else None)  # 6
+    anterior = atual.professor
+    atual.status, atual.encerrado_em, atual.justificativa_encerramento = "SUBSTITUIDA", agora(), justificativa  # 7
+    db.flush()
+    novo = _registrar_vinculo(db, tarefas, tcc, dados.professor_id, PAPEL_ORIENTADOR, usuario)  # mensagem 8
+    auditoria.registrar(  # mensagem 9
+        db, ator_id=usuario.id, acao="substituir_orientador", entidade="orientacao", entidade_id=novo.id,
+        campo="orientador", anterior=anterior.nome, novo=f"{novo.professor.nome}; justificativa: {justificativa}",
+    )
+    for pessoa_ in (tcc.aluno.usuario, anterior):  # mensagens 10 a 12 (o novo orientador recebe o pedido)
+        email.enfileirar(
+            db, tarefas, pessoa_, "SUBSTITUICAO_ORIENTADOR", "SIGA UEA: substituição de orientador",
+            f"Olá, {pessoa_.nome}.\n\nA coordenação substituiu o orientador do TCC \"{tcc.titulo}\": "
+            f"{anterior.nome} deixa a orientação e {novo.professor.nome} recebe o pedido para orientar o trabalho."
+            f"\nJustificativa: {justificativa}\n\n{config.FRONTEND_URL}/tccs/{tcc.id}?aba=orientacao\n",
+            entidade="tcc", entidade_id=tcc.id,
+        )
+    db.commit()
+    db.refresh(novo)
+    return novo
 
 
 def listar_solicitacoes(db: Session, professor: Usuario, status: str | None) -> list[Orientacao]:

@@ -54,7 +54,7 @@ def descrever(defesa: Defesa) -> str:
 
 def _rodape(defesa: Defesa, interno: bool) -> str:
     if interno:
-        return f"Detalhes no SIGA UEA: {config.FRONTEND_URL}/tccs/{defesa.tcc_id}"
+        return f"Detalhes no SIGA UEA: {config.FRONTEND_URL}/tccs/{defesa.tcc_id}?aba=banca"  # IHC-01: abre na aba certa
     # Pessoa externa (RBN01.12): o link de ativação vai só no convite; os outros avisos levam a entrada.
     return f"Para acessar esta defesa no SIGA UEA, entre com o seu e-mail e a sua senha: {config.FRONTEND_URL}/entrar"
 

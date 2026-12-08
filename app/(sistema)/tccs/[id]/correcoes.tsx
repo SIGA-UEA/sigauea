@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Aviso, Selo } from "@/components/aviso";
 import { Botao } from "@/components/botao";
+import { DataPorExtenso } from "@/components/data-por-extenso";
 import { Campo, Entrada } from "@/components/campo";
 import { Modal } from "@/components/modal";
 import { api, ErroApi } from "@/lib/api";
@@ -27,6 +28,7 @@ import {
   type Correcoes,
   type SituacaoCorrecao,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 const AREA_TEXTO =
   "w-full min-w-0 rounded-lg border bg-superficie px-3 py-2 text-[14px] leading-relaxed placeholder:text-suave";
@@ -107,9 +109,7 @@ export function SecaoCorrecoes({
         erro ? (
           <Aviso tipo="erro">{erro}</Aviso>
         ) : (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoBloco />
         )
       ) : (
         <div className="flex flex-col gap-5">
@@ -208,9 +208,12 @@ function Prazo({ dados, tccId, agir }: { dados: Correcoes; tccId: string; agir: 
       {aberto && (
         <Modal titulo="Alterar o prazo da versão final" aoFechar={() => setAberto(false)}>
           <form onSubmit={salvar} className="flex flex-col gap-4">
-            <Campo rotulo="Novo prazo" obrigatorio erro={erroPrazo}>
-              <Entrada type="date" min={hoje} value={prazo} onChange={(e) => setPrazo(e.target.value)} />
-            </Campo>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Campo rotulo="Novo prazo" obrigatorio erro={erroPrazo}>
+                <Entrada type="date" min={hoje} value={prazo} onChange={(e) => setPrazo(e.target.value)} />
+              </Campo>
+              <DataPorExtenso data={prazo} />
+            </div>
             <Campo rotulo="Motivo" obrigatorio erro={erro}>
               <textarea
                 value={motivo}

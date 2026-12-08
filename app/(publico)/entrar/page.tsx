@@ -44,7 +44,7 @@ function Formulario() {
   return (
     <form onSubmit={entrar} className="flex flex-col gap-5">
       <div>
-        <h2 className="text-2xl font-semibold">Entrar</h2>
+        <h1 className="text-2xl font-semibold">Entrar</h1>
         <p className="mt-1 text-sm text-suave">Use o seu e-mail e a sua senha.</p>
       </div>
 
@@ -74,6 +74,9 @@ function Formulario() {
           Primeiro acesso? Abra o link de ativação enviado ao seu e-mail quando a coordenação fez o
           seu cadastro.
         </p>
+        <Link href="/ajuda" className="font-medium text-azul-forte hover:underline">
+          Precisa de ajuda?
+        </Link>
       </div>
     </form>
   );

@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { Aviso, Selo } from "@/components/aviso";
 import { Botao } from "@/components/botao";
+import { DataPorExtenso } from "@/components/data-por-extenso";
 import { Campo, Entrada, Selecao } from "@/components/campo";
 import { api, ErroApi } from "@/lib/api";
 import {
@@ -17,6 +18,7 @@ import {
   type SituacaoEditorial,
   type TipoVeiculo,
 } from "@/lib/tipos";
+import { EsqueletoBloco } from "@/components/esqueleto";
 
 const NOME_TIPO: Record<TipoVeiculo, string> = { PERIODICO: "Revista / periódico", CONGRESSO: "Congresso" };
 const COR_SITUACAO: Record<SituacaoEditorial, "azul" | "ambar" | "verde" | "vermelho"> = {
@@ -132,9 +134,7 @@ export function SecaoArtigo({ tccId, aoMudar }: { tccId: string; aoMudar: () => 
 
       {!dados || !form ? (
         !erro && (
-          <p role="status" className="text-sm text-suave">
-            Carregando…
-          </p>
+          <EsqueletoBloco />
         )
       ) : (
         <div className="flex flex-col gap-5">
@@ -200,15 +200,18 @@ export function SecaoArtigo({ tccId, aoMudar }: { tccId: string; aoMudar: () => 
                     ))}
                   </Selecao>
                 </Campo>
-                <Campo rotulo="Data da alteração" obrigatorio erro={erros.data}>
-                  <Entrada
-                    type="date"
-                    value={form.data}
-                    max={hoje()}
-                    onChange={(e) => mudar("data", e.target.value)}
-                    erro={erros.data}
-                  />
-                </Campo>
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <Campo rotulo="Data da alteração" obrigatorio erro={erros.data}>
+                    <Entrada
+                      type="date"
+                      value={form.data}
+                      max={hoje()}
+                      onChange={(e) => mudar("data", e.target.value)}
+                      erro={erros.data}
+                    />
+                  </Campo>
+                  <DataPorExtenso data={form.data} />
+                </div>
                 <Campo
                   rotulo="DOI ou endereço"
                   obrigatorio={form.situacao === "PUBLICADO"}
