@@ -155,6 +155,24 @@ def test_ds_fl02a_abrir_cadastro_em_analise_traz_dados_e_pdf_vazio(cenario, coor
     assert r.status_code == 404 and r.json()["detail"] == "Nenhum PDF enviado."
 
 
+def test_ds_fl02a_pdf_preliminar_enviado_aparece_e_abre_na_analise(cenario, coord):
+    """Passos 9 e 12 com o envio do PDF (SCRUM-55): a versão preliminar mais recente aparece no cadastro e abre
+    conferida pelo SHA-256; a versão para a banca não entra na análise."""
+    tcc = _enviado(cenario)
+    url = f"/api/v1/tccs/{tcc['id']}/documentos"
+    pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"
+    for nome, finalidade, conteudo in (("preliminar-v1.pdf", "PRELIMINAR", pdf),
+                                       ("preliminar-v2.pdf", "PRELIMINAR", pdf + b"% v2\n"),
+                                       ("para-banca.pdf", "BANCA", pdf + b"% banca\n")):
+        r = cenario["aluno"].post(url, data={"finalidade": finalidade},
+                                  files={"arquivo": (nome, conteudo, "application/pdf")})
+        assert r.status_code == 201, r.json()
+    assert coord.get(f"/api/v1/cadastros/{tcc['id']}").json()["documento"] == {"nome": "preliminar-v2.pdf"}
+    r = coord.get(f"/api/v1/cadastros/{tcc['id']}/documento")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
+    assert r.content == pdf + b"% v2\n"
+
+
 def test_ds_fl02a_cadastro_ja_decidido_traz_a_decisao(cenario, coord):
     tcc = _enviado(cenario)
     _decidir(coord, tcc["id"], "DEVOLVIDO", "Título do PDF difere do cadastro")

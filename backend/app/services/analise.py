@@ -18,15 +18,17 @@ from app.models import (
     RESULTADOS_ANALISE,
     Aluno,
     AnaliseCadastro,
+    FINALIDADE_PRELIMINAR,
     Curso,
+    DocumentoTcc,
     HistoricoSituacao,
     PeriodoLetivo,
     Tcc,
     Usuario,
 )
-from app.schemas.tcc import CadastroOut, CadastroResumo, DecisaoEntrada, DecisaoOut
+from app.schemas.tcc import CadastroOut, CadastroResumo, DecisaoEntrada, DecisaoOut, DocumentoOut
 from app.schemas.usuario import CursoOut
-from app.services import auditoria, email
+from app.services import auditoria, documentos, email
 from app.services.tccs import _reenviar_falhas, _vinculo, decisao_out, mensagem_resultado, para_saida
 from app.services.turmas import pessoa
 
@@ -114,20 +116,35 @@ def _obter_no_nucleo(db: Session, coordenador: Usuario, tcc_id: int, travar: boo
     return tcc
 
 
+def _pdf_preliminar(db: Session, tcc: Tcc) -> DocumentoTcc | None:
+    """Passo 9: a versão preliminar mais recente enviada pelo aluno (SCRUM-55, RN11); as anteriores ficam no
+    histórico de versões do TCC."""
+    return db.scalar(
+        select(DocumentoTcc)
+        .where(DocumentoTcc.tcc_id == tcc.id, DocumentoTcc.finalidade == FINALIDADE_PRELIMINAR)
+        .order_by(DocumentoTcc.versao.desc())
+        .limit(1)
+    )
+
+
 def obter(db: Session, coordenador: Usuario, tcc_id: int) -> CadastroOut:
     """Passos 7 a 10: dados, PDF preliminar vigente (ou vazio) e a última decisão."""
     tcc = _obter_no_nucleo(db, coordenador, tcc_id)
+    pdf = _pdf_preliminar(db, tcc)  # passo 9
     return CadastroOut(
         tcc=para_saida(tcc),
-        documento=None,  # passo 9: o envio do PDF (DocumentoTCC) ainda não existe; vem com o SCRUM-55
+        documento=DocumentoOut(nome=pdf.nome_arquivo) if pdf else None,
         decisao=decisao_out(tcc.analises[-1] if tcc.analises else None),  # passo 10
     )
 
 
-def documento(db: Session, coordenador: Usuario, tcc_id: int) -> None:
-    """Passo 12: o arquivo PDF. Enquanto o aluno não enviar o PDF, não há o que abrir."""
-    _obter_no_nucleo(db, coordenador, tcc_id)
-    raise ErroAPI(404, "Nenhum PDF enviado.")
+def documento(db: Session, coordenador: Usuario, tcc_id: int) -> tuple[str, bytes]:
+    """Passo 12: o PDF preliminar vigente, conferido pelo SHA-256 como nas versões do TCC (RNF06). Enquanto o
+    aluno não enviar o PDF, não há o que abrir."""
+    pdf = _pdf_preliminar(db, _obter_no_nucleo(db, coordenador, tcc_id))
+    if pdf is None:
+        raise ErroAPI(404, "Nenhum PDF enviado.")
+    return pdf.nome_arquivo, documentos.ler(pdf.caminho, pdf.sha256)
 
 
 # =================================================================== DS-FL02 · decisão

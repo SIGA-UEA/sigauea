@@ -5,9 +5,10 @@ GET /cadastros/{id}/documento) e DS-FL02 (POST /cadastros/{id}/decisao). Só o p
 Coordenação usa estas rotas; os demais recebem 403 e nenhum dado (RN06, RN07).
 """
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, Response
 from sqlalchemy.orm import Session
 
+from app.anexo import anexo
 from app.database import get_db
 from app.deps import exigir_perfil
 from app.models import PERFIL_COORDENADOR, Usuario
@@ -36,10 +37,13 @@ def obter(tcc_id: int, db: Session = Depends(get_db, scope="function"), eu: Usua
     return analise.obter(db, eu, tcc_id)
 
 
-@router.get("/cadastros/{tcc_id}/documento")
-def abrir_documento(tcc_id: int, db: Session = Depends(get_db, scope="function"), eu: Usuario = Depends(coordenador)) -> None:
-    """O PDF preliminar do cadastro; 404 enquanto o aluno não enviar o PDF."""
-    analise.documento(db, eu, tcc_id)
+@router.get("/cadastros/{tcc_id}/documento", response_class=Response,
+            responses={200: {"content": {"application/pdf": {}}}})
+def abrir_documento(tcc_id: int, db: Session = Depends(get_db, scope="function"), eu: Usuario = Depends(coordenador)):
+    """O PDF preliminar vigente do cadastro, conferido pelo SHA-256; 404 enquanto o aluno não enviar o PDF; 409
+    arquivo adulterado."""
+    nome, conteudo = analise.documento(db, eu, tcc_id)
+    return Response(content=conteudo, media_type="application/pdf", headers={"Content-Disposition": anexo(nome)})
 
 
 @router.post("/cadastros/{tcc_id}/decisao", response_model=DecisaoOut)
