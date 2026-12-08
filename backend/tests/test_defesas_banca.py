@@ -354,3 +354,16 @@ def test_ct_09_01_08_log_completo_do_agendamento(banca, db):
     assert all(l.usuario_id == banca["ids"]["olga"] and l.criado_em is not None for l in logs)
     agendamento = next(l for l in logs if l.acao == "agendar_defesa")
     assert agendamento.entidade_id == defesa["id"] and f"{DIA} 14:00-14:20 REMOTO" == agendamento.valor_novo
+
+
+def test_inc_04_tcc_concluido_mostra_a_banca_so_para_consulta(banca, db):
+    """INC-04: depois da conclusão (RAN11), a banca e a defesa continuam à vista, sem edição nem convocação."""
+    defesa = _agendar(banca).json()
+    registro = db.get(Tcc, banca["tcc"]["id"])
+    registro.situacao = "CONCLUIDO"
+    db.commit()
+    for quem in ("olga", "aluno"):
+        vista = banca[quem].get(f"/api/v1/tccs/{banca['tcc']['id']}/banca").json()
+        assert vista["liberada"] is True and vista["pode_editar"] is False and vista["pode_convocar"] is False
+        assert vista["defesa"]["id"] == defesa["id"]
+    assert _agendar(banca).status_code == 409
