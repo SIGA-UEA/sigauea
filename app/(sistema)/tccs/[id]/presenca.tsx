@@ -189,7 +189,7 @@ function PresencaBanca({
                     aria-checked={m.presente === valor}
                     disabled={salvando === m.membro_id}
                     onClick={() => marcar(m, valor)}
-                    className={`h-8 px-3 text-[13px] font-medium disabled:opacity-55 ${
+                    className={`h-11 px-4 text-sm font-medium disabled:opacity-55 sm:h-9 sm:px-3 ${
                       m.presente === valor
                         ? valor
                           ? "bg-verde-claro text-verde"

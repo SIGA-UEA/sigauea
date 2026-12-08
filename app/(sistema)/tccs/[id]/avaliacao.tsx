@@ -394,7 +394,7 @@ function Passos({
   const n = criterios.length;
   const etiquetas = [...criterios.map((_, i) => String(i + 1)), "Parecer", "Revisão"];
   return (
-    <nav aria-label="Etapas da avaliação" className="flex flex-wrap gap-1.5">
+    <nav aria-label="Etapas da avaliação" className="flex flex-wrap gap-2">
       {etiquetas.map((rotulo, i) => {
         const k = criterios[i];
         const estado = i === passo ? "atual" : k && problemas[k.id] ? "problema" : k && completo(k) ? "feito" : "vazio";
@@ -411,7 +411,7 @@ function Passos({
             onClick={() => irPara(i)}
             aria-current={i === passo ? "step" : undefined}
             title={k ? k.nome : rotulo}
-            className={`h-8 rounded-full text-sm font-medium ${i < n ? "w-8" : "px-3"} ${estilo}`}
+            className={`h-11 rounded-full text-sm font-medium ${i < n ? "w-11" : "px-4"} ${estilo}`}
           >
             {rotulo}
           </button>
