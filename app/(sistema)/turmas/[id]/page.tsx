@@ -403,7 +403,7 @@ export default function PaginaTurma() {
         </header>
         {turma.alunos.length === 0 ? (
           <p className="p-6 text-sm text-suave">
-            Nenhum aluno nesta turma ainda.{editavel && " Escolha o primeiro em \u201cIncluir aluno\u201d, logo abaixo."}
+            Nenhum aluno nesta turma ainda.{editavel && " Escolha os alunos em \u201cIncluir alunos\u201d, logo abaixo."}
           </p>
         ) : (
           <ul className="divide-y divide-borda">
