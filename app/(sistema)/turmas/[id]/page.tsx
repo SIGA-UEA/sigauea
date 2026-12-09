@@ -4,7 +4,7 @@
 // TCC de cada um. Só a coordenação e o professor que conduz a turma abrem (RN07, RN24);
 // para os demais a API responde 404. O professor responsável encerra a turma quando nenhum
 // aluno estiver Matriculado (RBN08.05, DS-FL11-D). A coordenação, aqui mesmo, inclui alunos
-// (RBN08.02, DS-FL11-B) e muda a situação da matrícula (RBN08.03, DS-FL11-C); Reprovado e
+// (RBN08.02, DS-FL11-B: busca e marca vários de uma vez) e muda a situação da matrícula (RBN08.03, DS-FL11-C); Reprovado e
 // Desistente pedem confirmação antes de gravar.
 
 import Link from "next/link";
@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
-import { Selecao } from "@/components/campo";
+import { Entrada, Selecao } from "@/components/campo";
 import { Icone } from "@/components/icone";
 import { Modal } from "@/components/modal";
 import { SeloOrientacao, SeloSituacao } from "@/components/situacao-tcc";
@@ -117,54 +117,180 @@ function EncerrarTurma({ turma, aoEncerrar }: { turma: Turma; aoEncerrar: (t: Tu
   );
 }
 
-/** RBN08.02 / DS-FL11-B: a coordenação inclui o aluno escolhido; a lista não repete quem já está na turma. */
-function IncluirAluno({ turma, alunos, aoIncluir }: { turma: Turma; alunos: Usuario[]; aoIncluir: (t: Turma) => void }) {
-  const [alunoId, setAlunoId] = useState("");
-  const [erro, setErro] = useState("");
+/** Sem acento e em minúsculas, para a busca achar "joao" em "João". */
+const semAcento = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+
+type Resultado = { turma: Turma | null; incluidos: number; falhas: { id: number; nome: string; motivo: string }[] };
+
+/**
+ * RBN08.02 / DS-FL11-B: a coordenação busca os alunos por nome ou matrícula, marca quantos quiser e inclui de
+ * uma vez. A lista não repete quem já está na turma. A API recebe um aluno por chamada; as chamadas vão em
+ * sequência e, se alguma falhar, as outras seguem e a janela mostra quem não entrou e por quê.
+ */
+function IncluirAlunos({
+  turma,
+  alunos,
+  aoIncluir,
+}: {
+  turma: Turma;
+  alunos: Usuario[];
+  aoIncluir: (r: Resultado) => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const [busca, setBusca] = useState("");
+  const [marcados, setMarcados] = useState<Set<number>>(new Set());
   const [ocupado, setOcupado] = useState(false);
+  const [falhas, setFalhas] = useState<Resultado["falhas"]>([]);
   const naTurma = new Set(turma.alunos.map((m) => m.aluno.id));
-  const disponiveis = alunos.filter((a) => a.situacao !== "inativo" && !naTurma.has(a.id));
+  const disponiveis = alunos
+    .filter((a) => a.situacao !== "inativo" && !naTurma.has(a.id))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const termo = semAcento(busca.trim());
+  const listados = termo
+    ? disponiveis.filter((a) => semAcento(`${a.nome} ${a.matricula ?? ""} ${a.email}`).includes(termo))
+    : disponiveis;
+  const todosListadosMarcados = listados.length > 0 && listados.every((a) => marcados.has(a.id));
+
+  function fechar() {
+    setAberto(false);
+    setBusca("");
+    setMarcados(new Set());
+    setFalhas([]);
+  }
+
+  function alternar(id: number) {
+    setMarcados((atual) => {
+      const novo = new Set(atual);
+      if (novo.has(id)) novo.delete(id);
+      else novo.add(id);
+      return novo;
+    });
+  }
+
+  function alternarListados() {
+    setMarcados((atual) => {
+      const novo = new Set(atual);
+      for (const a of listados) {
+        if (todosListadosMarcados) novo.delete(a.id);
+        else novo.add(a.id);
+      }
+      return novo;
+    });
+  }
 
   async function incluir() {
-    if (!alunoId) return setErro("Escolha o aluno.");
     setOcupado(true);
-    setErro("");
-    try {
-      const t = await api<Turma>(`/turmas/${turma.id}/alunos`, { metodo: "POST", corpo: { aluno_id: Number(alunoId) } });
-      setAlunoId("");
-      aoIncluir(t);
-    } catch (e) {
-      const x = e as ErroApi;
-      setErro(x.campos?.aluno_id ?? x.message);
+    setFalhas([]);
+    let ultima: Turma | null = null;
+    let incluidos = 0;
+    const erros: Resultado["falhas"] = [];
+    for (const a of disponiveis.filter((x) => marcados.has(x.id))) {
+      try {
+        ultima = await api<Turma>(`/turmas/${turma.id}/alunos`, { metodo: "POST", corpo: { aluno_id: a.id } });
+        incluidos++;
+      } catch (e) {
+        const x = e as ErroApi;
+        erros.push({ id: a.id, nome: a.nome, motivo: x.campos?.aluno_id ?? x.message });
+      }
     }
     setOcupado(false);
+    aoIncluir({ turma: ultima, incluidos, falhas: erros });
+    if (erros.length) {
+      // fica aberta só com quem não entrou marcado, para tentar de novo ou desmarcar
+      setFalhas(erros);
+      setMarcados(new Set(erros.map((f) => f.id)));
+    } else fechar();
   }
 
   return (
-    <div className="flex flex-col gap-2 border-t border-borda px-4 py-4">
-      <div className="flex flex-wrap items-start gap-2">
-        <Selecao
-          value={alunoId}
-          onChange={(e) => setAlunoId(e.target.value)}
-          aria-label="Aluno a incluir"
-          className="max-w-sm"
-        >
-          <option value="">Incluir aluno…</option>
-          {disponiveis.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nome} ({a.matricula})
-            </option>
-          ))}
-        </Selecao>
-        <Botao variante="contorno" carregando={ocupado} onClick={incluir}>
-          <Icone nome="mais" className="size-4" />
-          Incluir
-        </Botao>
-      </div>
-      {erro && (
-        <p role="alert" className="text-[13px] font-medium text-vermelho">
-          {erro}
-        </p>
+    <div className="flex flex-wrap items-center gap-3 border-t border-borda px-4 py-4">
+      <Botao variante="contorno" onClick={() => setAberto(true)} disabled={!disponiveis.length}>
+        <Icone nome="mais" className="size-4" />
+        Incluir alunos
+      </Botao>
+      {!disponiveis.length && <span className="text-sm text-suave">Todos os alunos ativos já estão nesta turma.</span>}
+      {aberto && (
+        <Modal titulo="Incluir alunos na turma" aoFechar={fechar} largo>
+          <div className="flex flex-col gap-3 text-sm">
+            <label className="relative">
+              <span className="sr-only">Buscar aluno</span>
+              <Icone nome="busca" className="pointer-events-none absolute top-3 left-3 size-5 text-suave" />
+              <Entrada
+                type="search"
+                autoFocus
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar por nome, matrícula ou e-mail"
+                className="pl-10"
+              />
+            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex cursor-pointer items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  checked={todosListadosMarcados}
+                  disabled={!listados.length}
+                  onChange={alternarListados}
+                  className="size-4 accent-azul"
+                />
+                {termo ? `Marcar os ${listados.length} encontrados` : `Marcar todos (${listados.length})`}
+              </label>
+              <span className="text-suave" aria-live="polite">
+                {marcados.size === 1 ? "1 selecionado" : `${marcados.size} selecionados`}
+              </span>
+            </div>
+            {listados.length === 0 ? (
+              <p className="rounded-lg border border-borda p-4 text-suave">Nenhum aluno encontrado para “{busca}”.</p>
+            ) : (
+              <ul className="max-h-80 divide-y divide-borda overflow-y-auto rounded-lg border border-borda">
+                {listados.map((a) => (
+                  <li key={a.id}>
+                    <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-fundo has-checked:bg-azul-claro">
+                      <input
+                        type="checkbox"
+                        checked={marcados.has(a.id)}
+                        onChange={() => alternar(a.id)}
+                        className="size-4 shrink-0 accent-azul"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{a.nome}</span>
+                        <span className="block text-[13px] text-suave">
+                          <span className="font-mono">{a.matricula ?? "sem matrícula"}</span>
+                          {a.curso && ` · ${a.curso.sigla}`}
+                          {a.situacao === "aguardando_ativacao" && " · aguardando ativação"}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {falhas.length > 0 && (
+              <Aviso tipo="erro">
+                <p>{falhas.length === 1 ? "1 aluno não foi incluído:" : `${falhas.length} alunos não foram incluídos:`}</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {falhas.map((f) => (
+                    <li key={f.id}>
+                      {f.nome}: {f.motivo}
+                    </li>
+                  ))}
+                </ul>
+              </Aviso>
+            )}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Botao variante="texto" onClick={fechar}>
+                Cancelar
+              </Botao>
+              <Botao carregando={ocupado} disabled={!marcados.size} onClick={incluir}>
+                {marcados.size > 1 ? `Incluir ${marcados.size} alunos` : "Incluir aluno"}
+              </Botao>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );
@@ -337,12 +463,18 @@ export default function PaginaTurma() {
           </ul>
         )}
         {editavel && (
-          <IncluirAluno
+          <IncluirAlunos
             turma={turma}
             alunos={alunos}
-            aoIncluir={(t) => {
-              setTurma(t);
-              setAviso({ tipo: "sucesso", texto: "Aluno incluído na turma." });
+            aoIncluir={({ turma: t, incluidos, falhas }) => {
+              if (t) setTurma(t);
+              if (incluidos)
+                setAviso({
+                  tipo: falhas.length ? "alerta" : "sucesso",
+                  texto:
+                    (incluidos === 1 ? "1 aluno incluído na turma." : `${incluidos} alunos incluídos na turma.`) +
+                    (falhas.length ? ` ${falhas.length} não ${falhas.length === 1 ? "entrou" : "entraram"}.` : ""),
+                });
             }}
           />
         )}
