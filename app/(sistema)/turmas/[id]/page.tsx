@@ -3,14 +3,17 @@
 // Turma aberta: faixa com o curso e o professor responsável e a lista de alunos com o
 // TCC de cada um. Só a coordenação e o professor que conduz a turma abrem (RN07, RN24);
 // para os demais a API responde 404. O professor responsável encerra a turma quando nenhum
-// aluno estiver Matriculado (RBN08.05, DS-FL11-D).
+// aluno estiver Matriculado (RBN08.05, DS-FL11-D). A coordenação, aqui mesmo, inclui alunos
+// (RBN08.02, DS-FL11-B) e muda a situação da matrícula (RBN08.03, DS-FL11-C); Reprovado e
+// Desistente pedem confirmação antes de gravar.
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
-import { Aviso, Selo } from "@/components/aviso";
+import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
+import { Selecao } from "@/components/campo";
 import { Icone } from "@/components/icone";
 import { Modal } from "@/components/modal";
 import { SeloOrientacao, SeloSituacao } from "@/components/situacao-tcc";
@@ -22,6 +25,7 @@ import {
   type PendenteEncerramento,
   type SituacaoMatricula,
   type Turma,
+  type Usuario,
 } from "@/lib/tipos";
 import { EsqueletoPagina } from "@/components/esqueleto";
 
@@ -113,15 +117,101 @@ function EncerrarTurma({ turma, aoEncerrar }: { turma: Turma; aoEncerrar: (t: Tu
   );
 }
 
+/** RBN08.02 / DS-FL11-B: a coordenação inclui o aluno escolhido; a lista não repete quem já está na turma. */
+function IncluirAluno({ turma, alunos, aoIncluir }: { turma: Turma; alunos: Usuario[]; aoIncluir: (t: Turma) => void }) {
+  const [alunoId, setAlunoId] = useState("");
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const naTurma = new Set(turma.alunos.map((m) => m.aluno.id));
+  const disponiveis = alunos.filter((a) => a.situacao !== "inativo" && !naTurma.has(a.id));
+
+  async function incluir() {
+    if (!alunoId) return setErro("Escolha o aluno.");
+    setOcupado(true);
+    setErro("");
+    try {
+      const t = await api<Turma>(`/turmas/${turma.id}/alunos`, { metodo: "POST", corpo: { aluno_id: Number(alunoId) } });
+      setAlunoId("");
+      aoIncluir(t);
+    } catch (e) {
+      const x = e as ErroApi;
+      setErro(x.campos?.aluno_id ?? x.message);
+    }
+    setOcupado(false);
+  }
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-borda px-4 py-4">
+      <div className="flex flex-wrap items-start gap-2">
+        <Selecao
+          value={alunoId}
+          onChange={(e) => setAlunoId(e.target.value)}
+          aria-label="Aluno a incluir"
+          className="max-w-sm"
+        >
+          <option value="">Incluir aluno…</option>
+          {disponiveis.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.nome} ({a.matricula})
+            </option>
+          ))}
+        </Selecao>
+        <Botao variante="contorno" carregando={ocupado} onClick={incluir}>
+          <Icone nome="mais" className="size-4" />
+          Incluir
+        </Botao>
+      </div>
+      {erro && (
+        <p role="alert" className="text-[13px] font-medium text-vermelho">
+          {erro}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Situações que tiram o aluno do curso normal da disciplina: pedem confirmação antes de gravar. */
+const PEDE_CONFIRMACAO: SituacaoMatricula[] = ["REPROVADO", "DESISTENTE"];
+
 export default function PaginaTurma() {
   const { id } = useParams<{ id: string }>();
   const { tem } = useSessao();
   const [turma, setTurma] = useState<Turma | null>(null);
   const [erro, setErro] = useState("");
+  const [alunos, setAlunos] = useState<Usuario[]>([]);
+  const [aviso, setAviso] = useState<{ tipo: TipoAviso; texto: string } | null>(null);
+  const [confirmar, setConfirmar] = useState<{ matriculaId: number; aluno: string; situacao: SituacaoMatricula } | null>(
+    null,
+  );
+  const [gravando, setGravando] = useState(false);
+  const coordena = tem("coordenador");
 
   useEffect(() => {
     api<Turma>(`/turmas/${id}`).then(setTurma).catch((e: ErroApi) => setErro(e.message));
   }, [id]);
+
+  useEffect(() => {
+    if (coordena) api<Usuario[]>("/alunos").then(setAlunos).catch(() => setAlunos([]));
+  }, [coordena]);
+
+  async function gravarSituacao(matriculaId: number, situacao: SituacaoMatricula) {
+    if (!turma) return;
+    setGravando(true);
+    try {
+      const t = await api<Turma>(`/turmas/${turma.id}/alunos/${matriculaId}`, { metodo: "PATCH", corpo: { situacao } });
+      setTurma(t);
+      setAviso({ tipo: "sucesso", texto: "Situação do aluno atualizada." });
+    } catch (e) {
+      setAviso({ tipo: "erro", texto: (e as ErroApi).message });
+    }
+    setGravando(false);
+    setConfirmar(null);
+  }
+
+  function escolherSituacao(matriculaId: number, aluno: string, situacao: SituacaoMatricula) {
+    if (PEDE_CONFIRMACAO.includes(situacao)) setConfirmar({ matriculaId, aluno, situacao });
+    else gravarSituacao(matriculaId, situacao);
+  }
 
   const voltar = (
     <Link href="/turmas" className="inline-flex items-center gap-1 text-sm font-medium text-azul-forte hover:underline">
@@ -143,6 +233,7 @@ export default function PaginaTurma() {
     );
 
   const comTcc = turma.alunos.filter((m) => m.tcc).length;
+  const editavel = coordena && !turma.encerrada;
 
   return (
     <div className="flex max-w-5xl flex-col gap-5">
@@ -177,13 +268,17 @@ export default function PaginaTurma() {
         </Aviso>
       )}
 
+      {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+
       <section className="overflow-hidden rounded-xl border border-borda bg-superficie">
         <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-borda px-4 py-3">
           <h2 className="font-semibold">Alunos ({turma.alunos.length})</h2>
           <span className="text-sm text-suave">{comTcc} com TCC cadastrado</span>
         </header>
         {turma.alunos.length === 0 ? (
-          <p className="p-6 text-sm text-suave">Nenhum aluno nesta turma ainda.</p>
+          <p className="p-6 text-sm text-suave">
+            Nenhum aluno nesta turma ainda.{editavel && " Escolha o primeiro em \u201cIncluir aluno\u201d, logo abaixo."}
+          </p>
         ) : (
           <ul className="divide-y divide-borda">
             {turma.alunos.map((m) => (
@@ -219,12 +314,63 @@ export default function PaginaTurma() {
                   )}
                 </div>
 
-                <Selo cor={COR_MATRICULA[m.situacao]}>{NOME_SITUACAO_MATRICULA[m.situacao]}</Selo>
+                {editavel ? (
+                  <div className="w-full shrink-0 sm:w-44">
+                    <Selecao
+                      value={m.situacao}
+                      disabled={gravando}
+                      onChange={(e) => escolherSituacao(m.id, m.aluno.nome, e.target.value as SituacaoMatricula)}
+                      aria-label={`Situação de ${m.aluno.nome}`}
+                    >
+                      {Object.entries(NOME_SITUACAO_MATRICULA).map(([v, r]) => (
+                        <option key={v} value={v}>
+                          {r}
+                        </option>
+                      ))}
+                    </Selecao>
+                  </div>
+                ) : (
+                  <Selo cor={COR_MATRICULA[m.situacao]}>{NOME_SITUACAO_MATRICULA[m.situacao]}</Selo>
+                )}
               </li>
             ))}
           </ul>
         )}
+        {editavel && (
+          <IncluirAluno
+            turma={turma}
+            alunos={alunos}
+            aoIncluir={(t) => {
+              setTurma(t);
+              setAviso({ tipo: "sucesso", texto: "Aluno incluído na turma." });
+            }}
+          />
+        )}
       </section>
+
+      {confirmar && (
+        <Modal titulo={`Marcar como ${NOME_SITUACAO_MATRICULA[confirmar.situacao]}`} aoFechar={() => setConfirmar(null)}>
+          <div className="flex flex-col gap-4 text-sm">
+            <p>
+              <b className="font-semibold">{confirmar.aluno}</b> passa a constar como{" "}
+              <b className="font-semibold">{NOME_SITUACAO_MATRICULA[confirmar.situacao]}</b> nesta turma, com data e
+              hora registradas. Enquanto a turma não for encerrada, dá para voltar a situação.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Botao variante="texto" onClick={() => setConfirmar(null)}>
+                Voltar
+              </Botao>
+              <Botao
+                variante="destrutivo"
+                carregando={gravando}
+                onClick={() => gravarSituacao(confirmar.matriculaId, confirmar.situacao)}
+              >
+                Confirmar
+              </Botao>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

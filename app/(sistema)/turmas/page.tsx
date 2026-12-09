@@ -3,9 +3,12 @@
 // Turmas de TCC (RBN08.01 a RBN08.03): a coordenação abre o período letivo, cria as
 // turmas de TCC1/TCC2 com o professor da disciplina e inclui os alunos. Sem matrícula
 // (MATRICULADO) numa turma do período, o aluno não consegue cadastrar o TCC (RN05).
+// Cada turma da lista abre a própria página (/turmas/[id]), onde a coordenação inclui os
+// alunos e muda a situação da matrícula.
 // Professor e aluno veem aqui "Minhas turmas", em cartões como no protótipo.
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Aviso, Selo, type TipoAviso } from "@/components/aviso";
 import { Botao } from "@/components/botao";
@@ -17,7 +20,6 @@ import { CartaoTurma } from "@/components/turma";
 import { api, ErroApi } from "@/lib/api";
 import { useSessao } from "@/lib/sessao";
 import {
-  NOME_SITUACAO_MATRICULA as NOME_MATRICULA,
   type Curso,
   type Periodo,
   type Turma,
@@ -81,9 +83,7 @@ function GestaoTurmas() {
   const [turmas, setTurmas] = useState<Turma[] | null>(null);
   const [cursos, setCursos] = useState<Curso[]>([]);
   const [docentes, setDocentes] = useState<Usuario[]>([]);
-  const [alunos, setAlunos] = useState<Usuario[]>([]);
-  const [aberta, setAberta] = useState<number | null>(null);
-  const [versao, setVersao] = useState(0);
+  const router = useRouter();
   const [aviso, setAviso] = useState<{ tipo: TipoAviso; texto: string } | null>(null);
   const [janela, setJanela] = useState<"periodo" | "turma" | null>(null);
 
@@ -95,7 +95,6 @@ function GestaoTurmas() {
     });
     api<Curso[]>("/cursos").then(setCursos);
     api<Usuario[]>("/docentes").then(setDocentes);
-    api<Usuario[]>("/alunos").then(setAlunos);
   }, []);
 
   useEffect(() => {
@@ -103,12 +102,7 @@ function GestaoTurmas() {
     api<Turma[]>(`/turmas?periodo=${periodoId}`)
       .then(setTurmas)
       .catch((e: ErroApi) => setAviso({ tipo: "erro", texto: e.message }));
-  }, [periodoId, versao]);
-
-  function atualizar(t: Turma, texto: string) {
-    setTurmas((l) => l?.map((x) => (x.id === t.id ? t : x)) ?? l);
-    setAviso({ tipo: "sucesso", texto });
-  }
+  }, [periodoId]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -154,11 +148,10 @@ function GestaoTurmas() {
       ) : (
         <ul className="flex flex-col gap-3">
           {turmas.map((t) => (
-            <li key={t.id} className="rounded-xl border border-borda bg-superficie">
-              <button
-                onClick={() => setAberta(aberta === t.id ? null : t.id)}
-                aria-expanded={aberta === t.id}
-                className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-left hover:bg-fundo"
+            <li key={t.id}>
+              <Link
+                href={`/turmas/${t.id}`}
+                className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-borda bg-superficie px-4 py-3.5 hover:border-azul-forte/40 hover:bg-fundo"
               >
                 <span>
                   <span className="font-medium">{t.codigo}</span>
@@ -169,9 +162,9 @@ function GestaoTurmas() {
                 <span className="flex items-center gap-2">
                   <Selo cor="azul">{t.alunos.length} aluno(s)</Selo>
                   {t.encerrada && <Selo cor="cinza">Encerrada</Selo>}
+                  <Icone nome="seta" className="size-4 text-suave" />
                 </span>
-              </button>
-              {aberta === t.id && <AlunosDaTurma turma={t} alunos={alunos} aoMudar={atualizar} />}
+              </Link>
             </li>
           ))}
         </ul>
@@ -195,115 +188,9 @@ function GestaoTurmas() {
           cursos={cursos}
           docentes={docentes}
           aoFechar={() => setJanela(null)}
-          aoCriar={(t) => {
-            setPeriodoId(String(t.periodo.id));
-            setVersao((v) => v + 1);
-            setAberta(t.id);
-            setJanela(null);
-            setAviso({ tipo: "sucesso", texto: `Turma ${t.codigo} criada.` });
-          }}
+          // a turma nasce vazia: abre direto a página dela, onde se incluem os alunos
+          aoCriar={(t) => router.push(`/turmas/${t.id}`)}
         />
-      )}
-    </div>
-  );
-}
-
-function AlunosDaTurma({
-  turma,
-  alunos,
-  aoMudar,
-}: {
-  turma: Turma;
-  alunos: Usuario[];
-  aoMudar: (t: Turma, texto: string) => void;
-}) {
-  const [alunoId, setAlunoId] = useState("");
-  const [erro, setErro] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  const naTurma = new Set(turma.alunos.map((m) => m.aluno.id));
-  const disponiveis = alunos.filter((a) => a.situacao !== "inativo" && !naTurma.has(a.id));
-
-  async function incluir() {
-    if (!alunoId) return setErro("Escolha o aluno.");
-    setOcupado(true);
-    setErro("");
-    try {
-      const t = await api<Turma>(`/turmas/${turma.id}/alunos`, { metodo: "POST", corpo: { aluno_id: Number(alunoId) } });
-      setAlunoId("");
-      aoMudar(t, "Aluno incluído na turma.");
-    } catch (e) {
-      const x = e as ErroApi;
-      setErro(x.campos?.aluno_id ?? x.message);
-    }
-    setOcupado(false);
-  }
-
-  async function mudarSituacao(matriculaId: number, situacao: string) {
-    try {
-      const t = await api<Turma>(`/turmas/${turma.id}/alunos/${matriculaId}`, { metodo: "PATCH", corpo: { situacao } });
-      aoMudar(t, "Situação do aluno atualizada.");
-    } catch (e) {
-      setErro((e as ErroApi).message);
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-3 border-t border-borda px-4 py-4">
-      <Link href={`/turmas/${turma.id}`} className="self-start text-sm font-medium text-azul-forte hover:underline">
-        Abrir turma e ver os TCCs dos alunos
-      </Link>
-      {turma.alunos.length === 0 ? (
-        <p className="text-sm text-suave">Nenhum aluno nesta turma ainda.</p>
-      ) : (
-        <ul className="divide-y divide-borda text-sm">
-          {turma.alunos.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span>
-                <span className="font-medium">{m.aluno.nome}</span>
-                <span className="block text-[13px] text-suave">
-                  {m.matricula} · {m.curso.sigla}
-                </span>
-              </span>
-              <Selecao
-                value={m.situacao}
-                onChange={(e) => mudarSituacao(m.id, e.target.value)}
-                aria-label={`Situação de ${m.aluno.nome}`}
-                className="w-44"
-              >
-                {Object.entries(NOME_MATRICULA).map(([v, r]) => (
-                  <option key={v} value={v}>
-                    {r}
-                  </option>
-                ))}
-              </Selecao>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!turma.encerrada && (
-        <div className="flex flex-wrap items-start gap-2">
-          <Selecao
-            value={alunoId}
-            onChange={(e) => setAlunoId(e.target.value)}
-            aria-label="Aluno a incluir"
-            className="max-w-sm"
-          >
-            <option value="">Incluir aluno…</option>
-            {disponiveis.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nome} ({a.matricula})
-              </option>
-            ))}
-          </Selecao>
-          <Botao variante="contorno" carregando={ocupado} onClick={incluir}>
-            Incluir
-          </Botao>
-        </div>
-      )}
-      {erro && (
-        <p role="alert" className="text-[13px] font-medium text-vermelho">
-          {erro}
-        </p>
       )}
     </div>
   );
