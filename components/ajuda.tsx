@@ -1,19 +1,15 @@
-// Página de ajuda (IHC-12): primeiro acesso e senha, passo a passo por perfil, glossário e contato.
-// Fica fora de (publico) e de (sistema) porque abre com e sem login: pelo item "Ajuda" do menu e pelo link do login.
+// Conteúdo da ajuda (IHC-12), usado em dois lugares: a página dentro do sistema, com o menu ao lado
+// (app/(sistema)/ajuda), e a ajuda de acesso da tela de entrada, sem login (app/(publico)/entrar/ajuda).
 // Os textos seguem os fluxos do Documento de Sequência e os nomes de botões e abas que aparecem nas telas.
 
-import Link from "next/link";
-import { cookies } from "next/headers";
-import { Suspense } from "react";
-import { Marca } from "@/components/marca";
-import { Icone } from "@/components/icone";
+import type { ReactNode } from "react";
+import { Icone } from "./icone";
 
-export const metadata = { title: "Ajuda · SIGA UEA" };
+type Passo = ReactNode;
+export type IdAjuda = "aluno" | "orientador" | "professor" | "coordenacao" | "banca" | "externo";
+type PerfilAjuda = { id: IdAjuda; titulo: string; resumo: string; passos: Passo[] };
 
-type Passo = React.ReactNode;
-type PerfilAjuda = { id: string; titulo: string; resumo: string; passos: Passo[] };
-
-const PERFIS: PerfilAjuda[] = [
+export const PERFIS: PerfilAjuda[] = [
   {
     id: "aluno",
     titulo: "Aluno",
@@ -25,8 +21,8 @@ const PERFIS: PerfilAjuda[] = [
       </>,
       <>
         Em <b>Meu TCC</b>, clique em <b>Cadastrar TCC</b>. Preencha título, área, modalidade e resumo, escolha o
-        orientador (o coorientador é opcional) e envie o PDF. Dá para salvar e voltar depois em{" "}
-        <b>Continuar cadastro</b>.
+        orientador (o coorientador é opcional). Dá para salvar e voltar depois em <b>Continuar cadastro</b>. O PDF
+        não é exigido para enviar o cadastro: a versão preliminar pode ir depois, na aba <b>Documentos e correções</b>.
       </>,
       <>
         Clique em <b>Enviar para análise</b>. O sistema gera o <b>protocolo</b> do TCC e avisa o orientador por e-mail.
@@ -83,8 +79,12 @@ const PERFIS: PerfilAjuda[] = [
         certificados da banca.
       </>,
       <>
-        Na aba <b>Resumo</b> do TCC, você também cadastra tarefas com prazo e atualiza a situação. Desistência pede
-        data e motivo. A presença dos ouvintes e as ocorrências da defesa ficam na aba <b>Banca e defesa</b>.
+        No TCC2, você é o professor responsável pela turma: aprove ou devolva, na aba{" "}
+        <b>Documentos e correções</b>, cada correção marcada como atendida pelo aluno.
+      </>,
+      <>
+        Na aba <b>Resumo</b> do TCC, você também cadastra tarefas com prazo e atualiza a situação. A desistência pede o
+        motivo e só vale para TCC aprovado e sem defesa agendada. A presença dos ouvintes e as ocorrências da defesa ficam na aba <b>Banca e defesa</b>.
       </>,
     ],
   },
@@ -98,8 +98,8 @@ const PERFIS: PerfilAjuda[] = [
         <b>Encerrar turma</b>; a turma só encerra quando nenhum aluno estiver com a situação Matriculado.
       </>,
       <>
-        Na aba <b>Documentos e correções</b> dos TCCs da sua turma, aprove ou devolva cada correção marcada como
-        atendida pelo aluno. Também é ali que você decide sobre a entrega com atraso e altera o prazo da versão final.
+        Na aba <b>Documentos e correções</b> dos TCCs da sua turma de TCC1, aprove ou devolva cada correção marcada como
+        atendida pelo aluno (no TCC1; no TCC2, quem decide é o orientador). Também é ali que você decide sobre a entrega com atraso e altera o prazo da versão final.
       </>,
       <>Em Sistemas de Informação, é o professor da disciplina que agenda a defesa, na aba Banca e defesa.</>,
       <>
@@ -164,16 +164,19 @@ const PERFIS: PerfilAjuda[] = [
       </>,
       <>
         Você vê só o trabalho para o qual foi convidado. Membro de banca avalia como descrito acima; coorientador
-        acompanha e comenta o TCC.
+        só visualiza o TCC.
       </>,
-      <>O acesso termina quando acaba o vínculo (a defesa, para a banca). O histórico do trabalho é mantido.</>,
+      <>
+        O acesso da banca termina 7 dias depois da confirmação do resultado; o do coorientador, quando o vínculo
+        acaba. O histórico do trabalho é mantido.
+      </>,
     ],
   },
 ];
 
-type Termo = { termo: string; significado: React.ReactNode };
+type Termo = { termo: string; significado: ReactNode };
 
-const GLOSSARIO: { titulo: string; termos: Termo[] }[] = [
+export const GLOSSARIO: { titulo: string; termos: Termo[] }[] = [
   {
     titulo: "TCC e cadastro",
     termos: [
@@ -208,7 +211,7 @@ const GLOSSARIO: { titulo: string; termos: Termo[] }[] = [
       },
       {
         termo: "Desistência",
-        significado: "O aluno desistiu do trabalho. Registrada com data e motivo, em qualquer etapa.",
+        significado: "O aluno desistiu do trabalho. Registrada pelo orientador ou pelo professor da turma, com o motivo; pode ser desfeita.",
       },
     ],
   },
@@ -246,147 +249,77 @@ const GLOSSARIO: { titulo: string; termos: Termo[] }[] = [
   },
 ];
 
-export default function PaginaAjuda() {
+
+// Primeiro acesso, senha e sessão: os prazos vêm do config.py da API e a regra da senha do lib/senha.ts.
+export function AcessoESenha() {
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-borda bg-superficie px-3 sm:px-5">
-        <Link href="/" className="rounded-lg">
-          <Marca />
-        </Link>
-        <div className="ml-auto">
-          <Suspense fallback={null}>
-            <LinkDeVolta />
-          </Suspense>
-        </div>
-      </header>
+    <ul className="flex list-disc flex-col gap-2 pl-5 text-sm">
+      <li>
+        A conta é criada pela coordenação. Você recebe por e-mail um <b>link de ativação</b>, que vale por 48 horas,
+        e nele define a sua senha.
+      </li>
+      <li>
+        A senha precisa ter no mínimo 8 caracteres, com ao menos uma letra maiúscula, um número e um caractere
+        especial.
+      </li>
+      <li>
+        O link de ativação venceu? Peça à coordenação para <b>reenviar a ativação</b>.
+      </li>
+      <li>
+        Esqueceu a senha? Na tela de entrada, clique em <b>Esqueci minha senha</b>. O link de recuperação vale por
+        10 minutos.
+      </li>
+      <li>Depois de 3 tentativas erradas seguidas, a conta fica bloqueada por 15 minutos.</li>
+      <li>A sessão termina depois de 60 minutos sem uso. É só entrar de novo.</li>
+      <li>O acesso do aluno termina 7 dias depois da conclusão do TCC2. O histórico do TCC é mantido.</li>
+    </ul>
+  );
+}
 
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-8">
-        <div>
-          <h1 className="text-2xl font-semibold">Ajuda</h1>
-          <p className="mt-1 text-sm text-suave">
-            Como usar o SIGA UEA: primeiro acesso, o passo a passo de cada perfil e o significado das situações.
-          </p>
-          <nav aria-label="Nesta página" className="mt-4 flex flex-wrap gap-2 text-sm">
-            {[
-              ["#acesso", "Primeiro acesso e senha"],
-              ["#perfis", "Passo a passo por perfil"],
-              ["#glossario", "Glossário"],
-              ["#contato", "Contato"],
-            ].map(([href, rotulo]) => (
-              <a
-                key={href}
-                href={href}
-                className="rounded-full border border-borda bg-superficie px-3 py-1 font-medium text-azul-forte hover:bg-azul-claro"
-              >
-                {rotulo}
-              </a>
-            ))}
-          </nav>
-        </div>
+// Um roteiro por perfil, que abre e fecha. "aberto" deixa o roteiro já aberto (o perfil de quem está logado).
+export function RoteiroDoPerfil({ perfil, aberto = false }: { perfil: (typeof PERFIS)[number]; aberto?: boolean }) {
+  return (
+    <details open={aberto} className="group rounded-xl border border-borda bg-superficie">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+        <span className="flex-1">
+          <span className="block font-medium">{perfil.titulo}</span>
+          <span className="block text-sm text-suave">{perfil.resumo}</span>
+        </span>
+        <Icone nome="seta" className="size-5 text-suave transition-transform group-open:rotate-90" />
+      </summary>
+      <ol className="flex list-decimal flex-col gap-2 border-t border-borda py-4 pr-5 pl-10 text-sm">
+        {perfil.passos.map((passo, i) => (
+          <li key={i}>{passo}</li>
+        ))}
+      </ol>
+    </details>
+  );
+}
 
-        <Secao id="acesso" titulo="Primeiro acesso e senha">
-          <ul className="flex list-disc flex-col gap-2 pl-5 text-sm">
-            <li>
-              A conta é criada pela coordenação. Você recebe por e-mail um <b>link de ativação</b>, que vale por 48
-              horas, e nele define a sua senha.
-            </li>
-            <li>
-              A senha precisa ter no mínimo 8 caracteres, com ao menos uma letra maiúscula, um número e um caractere
-              especial.
-            </li>
-            <li>
-              O link de ativação venceu? Peça à coordenação para <b>reenviar a ativação</b>.
-            </li>
-            <li>
-              Esqueceu a senha? Na tela de entrada, clique em <b>Esqueci minha senha</b>. O link de recuperação vale
-              por 10 minutos.
-            </li>
-            <li>Depois de 3 tentativas erradas seguidas, a conta fica bloqueada por 15 minutos.</li>
-            <li>A sessão termina depois de 60 minutos sem uso. É só entrar de novo.</li>
-            <li>O acesso do aluno termina 7 dias depois da conclusão do TCC2. O histórico do TCC é mantido.</li>
-          </ul>
-        </Secao>
-
-        <Secao id="perfis" titulo="Passo a passo por perfil">
-          <p className="text-sm text-suave">
-            Cada pessoa vê no menu só o que o seu perfil pode usar. Quem tem mais de um perfil segue mais de um roteiro.
-          </p>
-          <div className="flex flex-col gap-2">
-            {PERFIS.map((p) => (
-              <details key={p.id} className="group rounded-xl border border-borda bg-superficie">
-                <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-                  <span className="flex-1">
-                    <span className="block font-medium">{p.titulo}</span>
-                    <span className="block text-sm text-suave">{p.resumo}</span>
-                  </span>
-                  <Icone nome="seta" className="size-5 text-suave transition-transform group-open:rotate-90" />
-                </summary>
-                <ol className="flex list-decimal flex-col gap-2 border-t border-borda py-4 pr-5 pl-10 text-sm">
-                  {p.passos.map((passo, i) => (
-                    <li key={i}>{passo}</li>
-                  ))}
-                </ol>
-              </details>
-            ))}
-          </div>
-        </Secao>
-
-        <Secao id="glossario" titulo="Glossário">
-          <div className="flex flex-col gap-5">
-            {GLOSSARIO.map((g) => (
-              <div key={g.titulo}>
-                <h3 className="mb-2 font-medium">{g.titulo}</h3>
-                <dl className="divide-y divide-borda rounded-xl border border-borda bg-superficie text-sm">
-                  {g.termos.map((t) => (
-                    <div key={t.termo} className="grid gap-1 px-5 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
-                      <dt className="font-medium">{t.termo}</dt>
-                      <dd className="text-suave">{t.significado}</dd>
-                    </div>
-                  ))}
-                </dl>
+export function Glossario() {
+  return (
+    <div className="flex flex-col gap-5">
+      {GLOSSARIO.map((g) => (
+        <div key={g.titulo}>
+          <h2 className="mb-2 font-medium">{g.titulo}</h2>
+          <dl className="divide-y divide-borda rounded-xl border border-borda bg-superficie text-sm">
+            {g.termos.map((t) => (
+              <div key={t.termo} className="grid gap-1 px-5 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
+                <dt className="font-medium">{t.termo}</dt>
+                <dd className="text-suave">{t.significado}</dd>
               </div>
             ))}
-          </div>
-        </Secao>
-
-        <Secao id="contato" titulo="Contato">
-          <p className="text-sm">
-            Não achou o que procurava ou algo está bloqueado? <b>Procure a coordenação do NUCOMP.</b> Ao pedir ajuda,
-            informe o protocolo do TCC, se houver, e o que aparece na tela.
-          </p>
-        </Secao>
-      </main>
+          </dl>
+        </div>
+      ))}
     </div>
   );
 }
 
-function Secao({ id, titulo, children }: { id: string; titulo: string; children: React.ReactNode }) {
+export function Contato({ children }: { children?: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className="flex scroll-mt-20 flex-col gap-3">
-      <h2 id={`${id}-titulo`} className="text-lg font-semibold">
-        {titulo}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-// Com sessão, volta para o sistema; sem sessão, leva ao login. Só olha se o cookie existe, como o proxy.ts:
-// quem decide se a sessão ainda vale é a API, quando a pessoa clicar.
-async function LinkDeVolta() {
-  const logado = (await cookies()).has("siga_sessao");
-  return (
-    <Link
-      href={logado ? "/inicio" : "/entrar"}
-      className="flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-azul-forte hover:bg-azul-claro"
-    >
-      {logado ? (
-        <>
-          <Icone nome="voltar" className="size-4" /> Voltar ao sistema
-        </>
-      ) : (
-        "Entrar"
-      )}
-    </Link>
+    <p className="text-sm">
+      Não achou o que procurava ou algo está bloqueado? <b>Procure a coordenação do NUCOMP.</b> {children}
+    </p>
   );
 }
