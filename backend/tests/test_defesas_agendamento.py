@@ -213,6 +213,13 @@ def test_ct_09_04_01_conflito_por_participante_bloqueia_e_indica_quem_e_quando(b
     assert _total_defesas(db) == 1  # só a outra
 
 
+def test_ct_09_04_07_verificacao_avisa_que_compromissos_de_fora_nao_sao_conferidos(banca):
+    """CT-09.04-07 (CA-06): a verificação de conflitos avisa que só as defesas do sistema são conferidas."""
+    vista = _conflitos(banca, inicio="14:00", fim="15:00", pessoa=[banca["ids"]["otto"]])
+    assert vista.status_code == 200 and vista.json()["conflitos"] == []
+    assert vista.json()["aviso"] == "Compromissos fora do SIGA UEA não são verificados."
+
+
 def test_ct_09_04_02_conflito_por_local(banca, coord, db):
     sala = _local(db)
     _outra_defesa(db, banca, coord, "10:00", "11:00", pessoas=("ricardo",), local_id=sala)
