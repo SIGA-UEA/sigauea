@@ -80,7 +80,7 @@ const MENU: Item[] = [
   { href: "/turmas", rotulo: "Minha turma", icone: "turma", grupo: "acompanhamento", perfis: ["aluno"] },
   { href: "/usuarios", rotulo: "Usuários e perfis", icone: "pessoas", grupo: "gestao", perfis: ["coordenador"] },
   { href: "/perfil", rotulo: "Meu perfil", icone: "perfil", grupo: "conta", externo: true },
-  // IHC-12: a página de ajuda fica fora da moldura do sistema, porque também abre sem login (link na tela de entrada)
+  // IHC-12: sem login, o link da tela de entrada leva à ajuda de acesso (/entrar/ajuda) (link na tela de entrada)
   { href: "/ajuda", rotulo: "Ajuda", icone: "info", grupo: "conta", externo: true },
 ];
 
